@@ -7,6 +7,7 @@ import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
 import type { Product } from "@/lib/products";
 import ProductImage from "@/components/ProductImage";
+import LiquidGlassCard from "@/components/LiquidGlassCard";
 
 export default function ProductsList({ products }: { products: Product[] }) {
   if (products.length === 0) {
@@ -69,98 +70,90 @@ function ProductCard({ product }: { product: Product }) {
   return (
     <Link
       href={`/productos/${product.slug}`}
-      className={`group relative bg-scene-900 rounded-2xl overflow-hidden border border-white/5 hover:border-accent/30 transition-all duration-300 ${
-        !product.inStock ? "opacity-60" : ""
-      }`}
+      className={`group block ${!product.inStock ? "opacity-60" : ""}`}
     >
-      <div className="relative aspect-square overflow-hidden">
-        <ProductImage product={product} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+      <LiquidGlassCard className="rounded-3xl overflow-hidden h-full flex flex-col">
+        <div className="relative aspect-[4/3] overflow-hidden">
+          <ProductImage
+            product={product}
+            size="md"
+            className="group-hover:scale-105 transition-transform duration-500"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
 
-        <div className="absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-col gap-1.5">
-          <span
-            className={`text-[9px] sm:text-[10px] font-medium tracking-wider uppercase px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full border backdrop-blur-sm ${rarityClass}`}
-          >
-            {product.rarity}
-          </span>
-          {hasPhysical && (
-            <span className="text-[9px] sm:text-[10px] font-medium tracking-wider uppercase px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-scene-950/80 text-white/80 border border-white/10 backdrop-blur-sm">
-              Perm. · Físico
-            </span>
-          )}
-        </div>
+          <div className="absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-2">
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/25 text-white">
+                {product.rarity}
+              </span>
+              {hasPhysical && (
+                <span className="text-[9px] font-medium tracking-wider uppercase px-2 py-0.5 rounded-full bg-black/35 text-white/90 border border-white/20 backdrop-blur-md">
+                  Perm · Físico
+                </span>
+              )}
+            </div>
 
-        {hasDiscount && (
-          <div className="absolute top-2 right-2 sm:top-3 sm:right-3">
-            <span className="text-[10px] font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full bg-red-500 text-white">
-              -{discount}%
-            </span>
-          </div>
-        )}
-
-        {!product.inStock && (
-          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-            <span className="text-white font-bold text-sm tracking-wider uppercase">
-              Agotado
-            </span>
-          </div>
-        )}
-
-        {product.inStock && (
-          <button
-            onClick={handleAdd}
-            className={`absolute bottom-2 right-2 sm:bottom-3 sm:right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 ${
-              added
-                ? "bg-green-500 text-white scale-110"
-                : "bg-accent text-white opacity-100 sm:opacity-0 sm:group-hover:opacity-100 translate-y-0 sm:translate-y-2 sm:group-hover:translate-y-0 glow-red"
-            }`}
-            aria-label="Agregar al carrito"
-          >
-            {added ? (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : (
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-            )}
-          </button>
-        )}
-      </div>
-
-      <div className="p-3 sm:p-4">
-        <h3
-          className="text-white text-xs xs:text-sm sm:text-base font-semibold leading-tight mb-1 line-clamp-1"
-          style={{ fontFamily: "var(--font-cormorant)" }}
-        >
-          {product.name}
-        </h3>
-        <p className="text-white/40 text-[11px] sm:text-xs line-clamp-1 mb-2 sm:mb-3 hidden xs:block">
-          {product.shortDescription}
-        </p>
-
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="text-accent font-bold text-sm xs:text-base sm:text-lg">
-              {formatCurrency(price, currency)}
-            </span>
             {hasDiscount && (
-              <span className="text-white/30 text-[10px] xs:text-xs line-through">
-                {formatCurrency(originalPrice!, currency)}
+              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-500 text-white shadow-md">
+                -{discount}%
               </span>
             )}
           </div>
-          {hasPhysical && physicalPrice && (
-            <div className="flex items-center gap-1.5 text-[10px] sm:text-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-orange-500 flex-shrink-0" />
-              <span className="text-white/40">Físico desde</span>
-              <span className="text-orange-400 font-medium">{formatCurrency(physicalPrice, currency)}</span>
+
+          {!product.inStock && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-20">
+              <span className="text-white font-bold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-full border border-white/30 bg-black/40">
+                Agotado
+              </span>
             </div>
           )}
         </div>
-      </div>
+
+        <div className="relative z-10 p-4 flex-1 flex flex-col justify-between border-t border-white/15 bg-white/[0.04]">
+          <div>
+            <h3 className="text-white text-base font-bold leading-tight mb-1 line-clamp-1">
+              {product.name}
+            </h3>
+            <p className="text-white/65 text-xs line-clamp-2 mb-3.5 leading-relaxed">
+              {product.shortDescription}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <div>
+              <div className="flex items-baseline gap-1.5 flex-wrap">
+                <span className="text-white font-bold text-base tabular-nums">
+                  {formatCurrency(price, currency)}
+                </span>
+                {hasDiscount && (
+                  <span className="text-white/40 text-[11px] line-through tabular-nums">
+                    {formatCurrency(originalPrice!, currency)}
+                  </span>
+                )}
+              </div>
+              {hasPhysical && physicalPrice && (
+                <div className="text-[10px] text-white/60">
+                  Físico desde {formatCurrency(physicalPrice, currency)}
+                </div>
+              )}
+            </div>
+
+            {product.inStock && (
+              <button
+                onClick={handleAdd}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-md flex-shrink-0 ${
+                  added
+                    ? "bg-emerald-500 text-white"
+                    : "bg-white text-neutral-900 hover:bg-white/90"
+                }`}
+                aria-label="Agregar al carrito"
+              >
+                {added ? "✓ Listo" : "Agregar →"}
+              </button>
+            )}
+          </div>
+        </div>
+      </LiquidGlassCard>
     </Link>
   );
 }

@@ -30,7 +30,13 @@ export interface CatalogState {
   updatedAt: number;
 }
 
+let supabaseOfflineUntil = 0;
+
 export async function getCatalogState(): Promise<CatalogState> {
+  if (Date.now() < supabaseOfflineUntil) {
+    return { custom: [], hidden: [], updatedAt: 0 };
+  }
+
   const { data, error } = await getSupabase()
     .from("catalog_state")
     .select("custom, hidden, updated_at")
@@ -38,7 +44,12 @@ export async function getCatalogState(): Promise<CatalogState> {
     .maybeSingle();
 
   if (error || !data) {
-    if (error) console.error("Supabase getCatalogState:", error.message);
+    if (error) {
+      console.error("Supabase getCatalogState:", error.message);
+      if (error.message.includes("fetch failed") || error.message.includes("timeout")) {
+        supabaseOfflineUntil = Date.now() + 60_000;
+      }
+    }
     return { custom: [], hidden: [], updatedAt: 0 };
   }
 

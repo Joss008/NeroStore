@@ -131,9 +131,9 @@ export default function CarritoPage() {
 
   if (result) {
     return (
-      <div className="min-h-screen bg-scene-950 flex items-center justify-center px-4 bg-grid">
+      <div className="min-h-screen flex items-center justify-center px-4">
         <div className="max-w-lg w-full text-center">
-          <div className="bg-scene-900 border border-accent/20 rounded-2xl p-6 sm:p-10 glow-red" style={{ animation: "fade-in-up 0.5s ease-out" }}>
+          <div className="liquid-glass rounded-3xl p-6 sm:p-10" style={{ animation: "fade-in-up 0.5s ease-out" }}>
             <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 bg-accent/10 border border-accent/30 glow-red">
               <span className="text-accent text-4xl">✓</span>
             </div>
@@ -180,7 +180,7 @@ export default function CarritoPage() {
 
   if (payStep === "pay" && selectedMethod) {
     return (
-      <div className="min-h-screen bg-scene-950 bg-grid">
+      <div className="min-h-screen">
         <section className="relative py-12 sm:py-16 px-4 overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
           <div className="max-w-6xl mx-auto relative z-10">
@@ -197,7 +197,7 @@ export default function CarritoPage() {
         </section>
 
         <div className="max-w-md mx-auto px-4 py-8 sm:py-12">
-          <div className="bg-scene-900 border border-accent/20 rounded-2xl p-5 sm:p-7 glow-red space-y-5">
+          <div className="liquid-glass rounded-3xl p-5 sm:p-7 space-y-5">
             <div className="text-center">
               <p className="text-xs text-white/40 uppercase tracking-wider mb-1">Pagando con</p>
               <p
@@ -338,7 +338,7 @@ export default function CarritoPage() {
 
   if (!hasItems) {
     return (
-      <div className="min-h-screen bg-scene-950 bg-grid">
+      <div className="min-h-screen">
         <section className="relative py-14 sm:py-28 px-4 overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
           <div className="max-w-6xl mx-auto relative z-10">
@@ -375,7 +375,7 @@ export default function CarritoPage() {
   const multipleCurrencies = Object.values(totalPriceByCurrency).filter((v) => v > 0).length > 1;
 
   return (
-    <div className="min-h-screen bg-scene-950 bg-grid">
+    <div className="min-h-screen">
       <section className="relative py-12 sm:py-20 px-4 overflow-hidden border-b border-white/5">
         <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
         <div className="max-w-6xl mx-auto relative z-10">
@@ -441,7 +441,7 @@ export default function CarritoPage() {
 {items.map((item) => (
                   <div
                     key={`${item.productId}-${item.mode}`}
-                    className="bg-scene-900 border border-white/5 rounded-2xl p-4 sm:p-5"
+                    className="liquid-glass-card rounded-3xl p-4 sm:p-5"
                   >
                     <div className="flex gap-4">
                       <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden flex-shrink-0">
@@ -551,7 +551,7 @@ export default function CarritoPage() {
 
               <div className="lg:col-span-1">
                 <div className="sticky top-24 space-y-4">
-                  <div className="bg-scene-900 border border-white/5 rounded-2xl p-5 space-y-3">
+                  <div className="liquid-glass rounded-3xl p-5 space-y-3">
                     <h3
                       className="text-base font-semibold text-white"
                       style={{ fontFamily: "var(--font-cormorant)" }}

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer className="bg-scene-900 border-t border-white/5 mt-12">
+    <footer className="relative z-10 bg-scene-950/65 backdrop-blur-2xl border-t border-white/10 mt-12">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-8 sm:gap-10">
           {/* Brand */}

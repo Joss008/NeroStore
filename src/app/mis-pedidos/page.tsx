@@ -39,7 +39,7 @@ export default function MisPedidosPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-scene-950 bg-grid">
+      <div className="min-h-screen">
         <section className="relative py-14 sm:py-28 px-4 overflow-hidden border-b border-white/5">
           <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
           <div className="max-w-6xl mx-auto relative z-10">
@@ -75,14 +75,14 @@ export default function MisPedidosPage() {
 
   if (!loaded) {
     return (
-      <div className="min-h-screen bg-scene-950 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-white/40 text-sm">Cargando...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-scene-950 bg-grid">
+    <div className="min-h-screen">
       <section className="relative py-12 sm:py-20 px-4 overflow-hidden border-b border-white/5">
         <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
         <div className="max-w-6xl mx-auto relative z-10">
@@ -132,7 +132,7 @@ export default function MisPedidosPage() {
                 return (
                   <div
                     key={order.code}
-                    className="bg-scene-900 border border-white/5 rounded-2xl p-4 sm:p-6 hover:border-accent/20 transition-colors"
+                    className="liquid-glass-card rounded-3xl p-5 sm:p-6"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-white/5">
                       <div className="min-w-0">

@@ -147,6 +147,32 @@ export function notifyProductsChangedExternal() {
   notifyProductsChanged();
 }
 
+let inFlightReconcile: Promise<{ custom: Product[]; hidden: string[]; updatedAt: number } | null> | null = null;
+let lastReconcileAt = 0;
+
+async function fetchCatalogSnapshot() {
+  const now = Date.now();
+  if (inFlightReconcile) return inFlightReconcile;
+  if (now - lastReconcileAt < 5000) return null;
+
+  inFlightReconcile = (async () => {
+    try {
+      const res = await fetch("/api/products", { cache: "no-store" });
+      if (res.ok) {
+        lastReconcileAt = Date.now();
+        return (await res.json()) as { custom: Product[]; hidden: string[]; updatedAt: number };
+      }
+    } catch {
+      // ignore when API/Supabase is offline
+    }
+    return null;
+  })().finally(() => {
+    inFlightReconcile = null;
+  });
+
+  return inFlightReconcile;
+}
+
 export function useMergedProducts(staticProducts: Product[]) {
   const [products, setProducts] = useState<Product[]>(staticProducts);
   const [loaded, setLoaded] = useState(false);
@@ -160,41 +186,14 @@ export function useMergedProducts(staticProducts: Product[]) {
     setProducts(getMergedProducts(staticProducts));
     setLoaded(true);
 
-    // 2. Conciliar con almacenamiento compartido / API
+    // 2. Conciliar con almacenamiento compartido / API (deduplicado entre componentes)
     async function reconcileWithApi() {
-      try {
-        const endpoints = [
-          "/api/products",
-          "/admin/api/products",
-          "http://localhost:3000/api/products",
-          "http://localhost:3001/admin/api/products",
-          "http://localhost:3002/admin/api/products",
-          "http://localhost:4000/api/products",
-        ];
-        for (const ep of endpoints) {
-          try {
-            const res = await fetch(ep, { cache: "no-store" });
-            if (res.ok) {
-              const data = await res.json();
-              if (!data.updatedAt) {
-                const localCustom = getCustomProducts();
-                const localHidden = getHiddenIds();
-                if (localCustom.length > 0 || localHidden.length > 0) {
-                  syncToApi(localCustom, localHidden);
-                }
-              } else if (Array.isArray(data.custom) && Array.isArray(data.hidden)) {
-                writeJSON(CUSTOM_KEY, data.custom);
-                writeJSON(HIDDEN_KEY, data.hidden);
-                setProducts(getMergedProducts(staticProducts));
-              }
-              break;
-            }
-          } catch {
-            // probar siguiente
-          }
-        }
-      } catch {
-        // ignorar
+      const data = await fetchCatalogSnapshot();
+      if (!data) return;
+      if (data.updatedAt && Array.isArray(data.custom) && Array.isArray(data.hidden)) {
+        writeJSON(CUSTOM_KEY, data.custom);
+        writeJSON(HIDDEN_KEY, data.hidden);
+        setProducts(getMergedProducts(staticProducts));
       }
     }
 

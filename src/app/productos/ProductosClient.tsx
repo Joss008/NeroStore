@@ -61,21 +61,21 @@ export default function ProductosClient({ staticProducts, categoria, buscar, cat
   const currentCategory = categories.find((c) => c.slug === categoria);
 
   return (
-    <div className="min-h-screen bg-scene-950 bg-grid">
-      <section className="relative py-12 sm:py-20 px-4 overflow-hidden border-b border-white/5">
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
+    <div className="min-h-screen">
+      <section className="relative py-12 sm:py-16 px-4 overflow-hidden border-b border-white/10">
+        <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent pointer-events-none" />
         <div className="max-w-6xl mx-auto relative z-10">
-          <span className="text-[10px] sm:text-xs font-medium tracking-[0.2em] uppercase block mb-3 sm:mb-4 text-accent">
+          <span className="text-[10px] sm:text-xs font-semibold tracking-[0.22em] uppercase block mb-3 text-accent">
             {categoria ? currentCategory?.label || categoria : "Catálogo Completo"}
           </span>
           <h1
-            className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-normal text-white mb-3 sm:mb-4"
+            className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-3 sm:mb-4"
             style={{ fontFamily: "var(--font-cormorant)" }}
           >
             {currentCategory?.emoji && <span className="mr-2 sm:mr-3">{currentCategory.emoji}</span>}
             {currentCategory?.label || (categoria ? categoria : "Todos los Productos")}
           </h1>
-          <p className="text-white/50 max-w-lg text-sm sm:text-base">
+          <p className="text-white/60 max-w-lg text-sm sm:text-base">
             {currentCategory?.description ||
               "Explora nuestra oferta completa de frutas, gamepasses y servicios."}
           </p>
@@ -84,68 +84,70 @@ export default function ProductosClient({ staticProducts, categoria, buscar, cat
 
       <section className="py-8 sm:py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="-mx-4 sm:mx-0 mb-5 sm:mb-6 overflow-x-auto scrollbar-hide">
-            <div className="flex gap-2 px-4 sm:px-0 min-w-max">
-              <Link
-                href="/productos"
-                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
-                  !categoria
-                    ? "bg-accent text-white glow-red"
-                    : "bg-scene-900 text-white/50 border border-white/10 hover:border-accent/30"
-                }`}
-              >
-                Todos
-              </Link>
-              {categories.map((cat) => (
+          <div className="liquid-glass rounded-2xl p-3 sm:p-4 mb-6 space-y-3">
+            <div className="-mx-1 overflow-x-auto scrollbar-hide">
+              <div className="flex gap-1.5 px-1 min-w-max">
                 <Link
-                  key={cat.slug}
-                  href={`/productos?categoria=${encodeURIComponent(cat.slug)}`}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
-                    categoria === cat.slug
+                  href="/productos"
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
+                    !categoria
                       ? "bg-accent text-white glow-red"
-                      : "bg-scene-900 text-white/50 border border-white/10 hover:border-accent/30"
+                      : "bg-white/5 text-white/65 border border-white/10 hover:text-white hover:border-white/25"
                   }`}
                 >
-                  {cat.emoji} {cat.label}
+                  Todos
                 </Link>
-              ))}
+                {categories.map((cat) => (
+                  <Link
+                    key={cat.slug}
+                    href={`/productos?categoria=${encodeURIComponent(cat.slug)}`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
+                      categoria === cat.slug
+                        ? "bg-accent text-white glow-red"
+                        : "bg-white/5 text-white/65 border border-white/10 hover:text-white hover:border-white/25"
+                    }`}
+                  >
+                    {cat.emoji} {cat.label}
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 w-full mb-6">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar productos..."
-                className="w-full bg-scene-900 border border-white/10 rounded-full pl-4 pr-9 py-2.5 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-accent/50 transition-colors"
-              />
-              <svg
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+            <div className="flex items-center gap-2 sm:gap-3 w-full">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar productos..."
+                  className="w-full bg-black/40 border border-white/10 rounded-xl pl-4 pr-9 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none focus:border-accent/60 transition-colors"
+                />
+                <svg
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/35"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              </div>
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortOption)}
+                className="bg-black/50 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white/80 focus:outline-none focus:border-accent/60 transition-colors flex-shrink-0"
               >
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
+                <option value="popular">Populares</option>
+                <option value="precio-asc">Menor precio</option>
+                <option value="precio-desc">Mayor precio</option>
+                <option value="nombre">Nombre</option>
+              </select>
             </div>
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as SortOption)}
-              className="bg-scene-900 border border-white/10 rounded-full px-3 py-2.5 text-xs text-white/60 focus:outline-none focus:border-accent/50 transition-colors flex-shrink-0"
-            >
-              <option value="popular">Populares</option>
-              <option value="precio-asc">Menor precio</option>
-              <option value="precio-desc">Mayor precio</option>
-              <option value="nombre">Nombre</option>
-            </select>
           </div>
 
           <p className="text-white/30 text-xs mb-6">

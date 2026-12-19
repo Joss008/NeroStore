@@ -60,7 +60,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const rarityClass = `rarity-${product.rarity.toLowerCase()}`;
 
   return (
-    <div className="min-h-screen bg-scene-950 bg-grid">
+    <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
         <nav className="flex items-center gap-2 text-xs text-white/40">
           <Link href="/" className="hover:text-accent transition-colors">Inicio</Link>
@@ -116,7 +116,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
               </div>
             </div>
 
-            <div className="flex flex-col">
+            <div className="flex flex-col liquid-glass rounded-3xl p-5 sm:p-7">
               <div className="flex flex-wrap items-center gap-2 mb-4">
                 <span
                   className={`text-[10px] font-medium tracking-wider uppercase px-3 py-1 rounded-full border ${rarityClass}`}
@@ -233,7 +233,7 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
               )}
 
               <div className="grid grid-cols-1 gap-3 mb-6">
-                <div className="bg-scene-900 border border-white/5 rounded-xl p-3 flex items-center gap-2">
+                <div className="bg-white/[0.04] border border-white/10 rounded-xl p-3 flex items-center gap-2">
                   <span className="text-xl">💬</span>
                   <div>
                     <p className="text-white text-xs font-semibold">Soporte directo</p>
@@ -291,26 +291,26 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                   <Link
                     key={p.id}
                     href={`/productos/${p.slug}`}
-                    className="group relative bg-scene-900 rounded-2xl overflow-hidden border border-white/5 hover:border-accent/30 transition-all"
+                    className="group relative liquid-glass-card rounded-3xl overflow-hidden flex flex-col"
                   >
-                    <div className="relative aspect-square overflow-hidden">
-                      <ProductImage product={p} />
+                    <div className="relative aspect-[4/3] overflow-hidden">
+                      <ProductImage
+                        product={p}
+                        className="group-hover:scale-105 transition-transform duration-500"
+                      />
                       {pHasDiscount && (
                         <div className="absolute top-3 right-3">
-                          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-red-500 text-white">
+                          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-500 text-white">
                             -{Math.round(((pOriginal! - pPrice) / pOriginal!) * 100)}%
                           </span>
                         </div>
                       )}
                     </div>
-                    <div className="p-3">
-                      <h3
-                        className="text-white text-sm font-semibold truncate"
-                        style={{ fontFamily: "var(--font-cormorant)" }}
-                      >
+                    <div className="p-3.5 border-t border-white/15 bg-white/[0.04]">
+                      <h3 className="text-white text-sm font-bold truncate mb-0.5">
                         {p.name}
                       </h3>
-                      <span className="text-accent font-bold text-sm">
+                      <span className="text-white font-semibold text-sm tabular-nums">
                         {formatCurrency(pPrice, currency)}
                       </span>
                     </div>
