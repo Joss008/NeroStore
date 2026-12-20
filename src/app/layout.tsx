@@ -1,39 +1,48 @@
 import type { Metadata } from "next";
-import { Inter, Cormorant_Garamond } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { CartProvider } from "@/lib/cart";
 import { AuthProvider } from "@/lib/auth";
 import { CurrencyProvider } from "@/lib/currency";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import GhostFibers from "@/components/GhostFibers";
+import CartDrawer from "@/components/CartDrawer";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
+const inter = Inter({
+  variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-display",
+  subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "Page Blox | Catálogo de Frutas, Gamepasses y Servicios",
+  title: "NeroStore | Tienda Premium de Blox Fruits",
   description:
-    "Catálogo digital de frutas Blox Fruits, gamepasses y servicios de farmeo. Frutas míticas, legendarias, raras y servicios profesionales para tu cuenta.",
+    "NeroStore es la tienda digital especializada en frutas de Blox Fruits, gamepasses y servicios de farmeo. Entrega verificada, precios en tu moneda y soporte directo.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${inter.variable} ${cormorant.variable}`}>
-      <body className="bg-scene-950 relative">
+    <html lang="es" className={`${inter.variable} ${spaceGrotesk.variable}`}>
+      <body className="bg-canvas text-ink antialiased selection:bg-accent/25 selection:text-white relative">
+        {/* Global GhostFibers WebGL2 Background */}
         <div className="fixed inset-0 z-0 pointer-events-none">
           <GhostFibers
             glowColor="#ef4444"
             secondaryColor="#991b1b"
             layers={3}
+            scale={1.18}
+            spread={1.15}
             twist={1.2}
-            threads={72}
+            threads={76}
+            glow={1}
+            brightness={1.25}
             fiberStyle="dots"
-            depthOfField={0.85}
+            depthOfField={0.8}
             hoverEffect="focus"
             intro={true}
             mouseInteraction={true}
@@ -46,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <Header />
               <main className="min-h-screen pt-24 relative z-10">{children}</main>
               <Footer />
+              <CartDrawer />
             </CartProvider>
           </AuthProvider>
         </CurrencyProvider>

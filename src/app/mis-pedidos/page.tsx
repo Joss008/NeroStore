@@ -3,14 +3,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
-import { fetchOrders, statusLabels, statusColors, formatOrderDate, type Order } from "@/lib/orders";
+import {
+  fetchOrders,
+  statusLabels,
+  statusColors,
+  formatOrderDate,
+  type Order,
+} from "@/lib/orders";
 import { formatCurrency } from "@/lib/format";
 import type { Currency } from "@/lib/products";
+import LoginModal from "@/components/LoginModal";
 
 export default function MisPedidosPage() {
   const { user, isAuthenticated } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -23,6 +31,7 @@ export default function MisPedidosPage() {
         }
         return;
       }
+      setLoaded(false);
       const remote = await fetchOrders(user.phone);
       if (!cancelled) {
         setOrders(remote);
@@ -31,7 +40,6 @@ export default function MisPedidosPage() {
     }
 
     load();
-
     return () => {
       cancelled = true;
     };
@@ -39,135 +47,141 @@ export default function MisPedidosPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen">
-        <section className="relative py-14 sm:py-28 px-4 overflow-hidden border-b border-white/5">
-          <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
-          <div className="max-w-6xl mx-auto relative z-10">
-            <span className="text-[10px] sm:text-xs font-medium tracking-[0.2em] uppercase block mb-3 sm:mb-4 text-accent">
-              Mis Pedidos
-            </span>
-            <h1
-              className="text-3xl xs:text-4xl sm:text-5xl font-normal text-white"
-              style={{ fontFamily: "var(--font-cormorant)" }}
+      <div className="min-h-[80vh] flex items-center justify-center px-4 py-16">
+        <div className="surface-card p-8 sm:p-10 text-center max-w-md w-full space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-[#1B1B1F] border border-white/[0.1] flex items-center justify-center mx-auto text-[#A1A1AA]">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              Tus pedidos
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#F5F5F5]">
+              Inicia sesión para ver tus pedidos
             </h1>
+            <p className="text-sm text-[#A1A1AA] mt-2 leading-relaxed">
+              Ingresa con tu nombre y teléfono para consultar el estado y el historial de
+              tus compras en NeroStore.
+            </p>
           </div>
-        </section>
-        <div className="py-20 text-center">
-          <div className="w-20 h-20 rounded-full bg-scene-900 border border-white/10 flex items-center justify-center mx-auto mb-6 text-4xl">
-            🔒
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              onClick={() => setLoginOpen(true)}
+              className="btn-primary flex-1"
+            >
+              Iniciar sesión
+            </button>
+            <Link href="/productos" className="btn-secondary flex-1">
+              Ver catálogo
+            </Link>
           </div>
-          <p className="text-white/60 mb-2 text-lg">Necesitas iniciar sesión</p>
-          <p className="text-white/40 text-sm mb-8 max-w-md mx-auto">
-            Ingresa tu nombre y teléfono para ver tu historial de pedidos.
-          </p>
-          <Link
-            href="/"
-            className="inline-block bg-accent text-white px-7 py-3 rounded-full font-semibold text-sm hover:bg-accent-light transition-colors glow-red"
-          >
-            Volver al Inicio
-          </Link>
         </div>
-      </div>
-    );
-  }
-
-  if (!loaded) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-white/40 text-sm">Cargando...</div>
+        <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen">
-      <section className="relative py-12 sm:py-20 px-4 overflow-hidden border-b border-white/5">
-        <div className="absolute inset-0 bg-gradient-to-br from-accent/10 via-transparent to-transparent" />
-        <div className="max-w-6xl mx-auto relative z-10">
-          <span className="text-[10px] sm:text-xs font-medium tracking-[0.2em] uppercase block mb-3 sm:mb-4 text-accent">
-            Mis Pedidos
-          </span>
-          <h1
-            className="text-3xl xs:text-4xl sm:text-5xl font-normal text-white mb-2"
-            style={{ fontFamily: "var(--font-cormorant)" }}
-          >
-            Historial
-          </h1>
-          <p className="text-white/50 text-sm break-words">
-            {user?.name} · {user?.countryFlag} {user?.countryCode} {user?.phone}
-          </p>
+      {/* Header */}
+      <section className="py-10 sm:py-14 px-4 sm:px-6 border-b border-white/[0.06]">
+        <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <span className="section-eyebrow mb-2">NeroStore · Cuenta</span>
+            <h1 className="text-3xl sm:text-4xl font-bold text-[#F5F5F5]">
+              Mis pedidos
+            </h1>
+            <p className="text-[#A1A1AA] text-sm mt-1.5 break-words">
+              {user?.name} · {user?.countryFlag} {user?.countryCode} {user?.phone}
+            </p>
+          </div>
+
+          {loaded && (
+            <span className="text-xs sm:text-sm text-[#A1A1AA] tabular-nums">
+              <strong className="text-[#F5F5F5]">{orders.length}</strong>{" "}
+              {orders.length === 1 ? "pedido registrado" : "pedidos registrados"}
+            </span>
+          )}
         </div>
       </section>
 
+      {/* Orders List */}
       <section className="py-8 sm:py-12 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto">
-          {orders.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="w-20 h-20 rounded-full bg-scene-900 border border-white/10 flex items-center justify-center mx-auto mb-6 text-4xl">
-                📋
-              </div>
-              <p className="text-white/60 mb-2 text-lg">Aún no tienes pedidos</p>
-              <p className="text-white/40 text-sm mb-8 max-w-md mx-auto">
-                Cuando hagas tu primer pedido aparecerá aquí con su código de seguimiento.
+          {!loaded ? (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, idx) => (
+                <div key={idx} className="surface-card p-6 space-y-4">
+                  <div className="flex justify-between">
+                    <div className="h-6 w-36 rounded-md skeleton-shimmer" />
+                    <div className="h-6 w-24 rounded-md skeleton-shimmer" />
+                  </div>
+                  <div className="h-14 w-full rounded-xl skeleton-shimmer" />
+                </div>
+              ))}
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="surface-card p-10 text-center max-w-md mx-auto space-y-4">
+              <h2 className="text-lg font-bold text-[#F5F5F5]">
+                Aún no tienes pedidos
+              </h2>
+              <p className="text-sm text-[#A1A1AA] leading-relaxed">
+                Cuando completes tu primera compra en NeroStore, aparecerá aquí con su
+                código de seguimiento y estado actualizado.
               </p>
-              <Link
-                href="/productos"
-                className="inline-block bg-accent text-white px-7 py-3 rounded-full font-semibold text-sm hover:bg-accent-light transition-colors glow-red"
-              >
-                Explorar Catálogo
+              <Link href="/productos" className="btn-primary inline-flex">
+                Explorar catálogo
               </Link>
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-white/40 text-sm">
-                  {orders.length} {orders.length === 1 ? "pedido" : "pedidos"}
-                </p>
-              </div>
-
               {orders.map((order) => {
                 const currencies = Object.entries(order.totalsByCurrency || {});
                 return (
-                  <div
-                    key={order.code}
-                    className="liquid-glass-card rounded-3xl p-5 sm:p-6"
-                  >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-4 border-b border-white/5">
+                  <article key={order.code} className="surface-card p-5 sm:p-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/[0.08]">
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <p
-                            className="text-xl sm:text-2xl font-bold text-accent glow-text break-all"
-                            style={{ fontFamily: "var(--font-cormorant)" }}
-                          >
+                        <div className="flex flex-wrap items-center gap-2.5 mb-1">
+                          <h2 className="text-lg sm:text-xl font-bold text-[#F5F5F5] tracking-wide tabular-nums break-all">
                             {order.code}
-                          </p>
+                          </h2>
                           <span
-                            className={`text-[10px] font-medium tracking-wider uppercase px-2 py-1 rounded-full border ${statusColors[order.status]}`}
+                            className={`text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-md border ${statusColors[order.status]}`}
                           >
                             {statusLabels[order.status]}
                           </span>
                         </div>
-                        <p className="text-white/40 text-xs">{formatOrderDate(order.createdAt)}</p>
+                        <p className="text-xs text-[#71717A]">
+                          {formatOrderDate(order.createdAt)}
+                        </p>
                       </div>
-                      <div className="sm:text-right space-y-0.5">
-                        <p className="text-white/40 text-[10px] uppercase tracking-wider mb-0.5 sm:mb-1">Total</p>
+
+                      <div className="sm:text-right">
+                        <p className="text-[11px] uppercase tracking-wider text-[#71717A]">
+                          Total
+                        </p>
                         {currencies.length > 0 ? (
                           currencies.map(([c, total]) => (
                             <p
                               key={c}
-                              className="text-lg sm:text-xl font-bold text-accent"
-                              style={{ fontFamily: "var(--font-cormorant)" }}
+                              className="text-lg sm:text-xl font-bold text-[#F5F5F5] tabular-nums"
                             >
                               {formatCurrency(total, c as Currency)}
                             </p>
                           ))
                         ) : (
-                          <p
-                            className="text-xl sm:text-2xl font-bold text-accent"
-                            style={{ fontFamily: "var(--font-cormorant)" }}
-                          >
+                          <p className="text-lg sm:text-xl font-bold text-[#F5F5F5] tabular-nums">
                             {formatCurrency(order.total, order.currency as Currency)}
                           </p>
                         )}
@@ -175,19 +189,23 @@ export default function MisPedidosPage() {
                     </div>
 
                     <div className="space-y-2">
-                      {order.items.map((item) => (
+                      {order.items.map((item, idx) => (
                         <div
-                          key={item.productId}
-                          className="flex items-center justify-between text-sm py-1.5 gap-2"
+                          key={`${item.productId}-${idx}`}
+                          className="flex items-center justify-between text-sm py-1.5 gap-3"
                         >
-                          <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="text-white/40 text-xs w-6 text-center flex-shrink-0">
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <span className="text-xs font-semibold text-[#A1A1AA] bg-[#1B1B1F] px-2 py-0.5 rounded-md tabular-nums shrink-0">
                               {item.quantity}×
                             </span>
-                            <span className="text-white truncate">{item.productName}</span>
-                            <span className="text-[10px] uppercase text-white/40 ml-1 flex-shrink-0">{item.currency}</span>
+                            <span className="text-[#F5F5F5] font-medium truncate">
+                              {item.productName}
+                            </span>
+                            <span className="text-[10px] uppercase text-[#71717A] shrink-0">
+                              {item.currency}
+                            </span>
                           </div>
-                          <span className="text-white/50 text-xs whitespace-nowrap flex-shrink-0">
+                          <span className="text-[#A1A1AA] text-xs font-medium tabular-nums shrink-0">
                             {formatCurrency(item.subtotal, item.currency)}
                           </span>
                         </div>
@@ -195,20 +213,23 @@ export default function MisPedidosPage() {
                     </div>
 
                     {order.notes && (
-                      <div className="mt-3 pt-3 border-t border-white/5">
-                        <p className="text-white/40 text-xs mb-1 uppercase tracking-wider">
+                      <div className="mt-4 pt-3.5 border-t border-white/[0.06]">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A] mb-1">
                           Notas
                         </p>
-                        <p className="text-white/70 text-xs break-words">{order.notes}</p>
+                        <p className="text-xs text-[#A1A1AA] break-words">{order.notes}</p>
                       </div>
                     )}
 
-                    <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between text-xs gap-2">
-                      <span className="text-white/40 truncate">
-                        Pago: <span className="text-white/70">{order.paymentMethod.replace(/-/g, " ")}</span>
+                    <div className="mt-4 pt-3.5 border-t border-white/[0.06] flex items-center justify-between text-xs text-[#71717A]">
+                      <span>
+                        Método de pago:{" "}
+                        <strong className="text-[#F5F5F5] font-medium">
+                          {order.paymentMethod.replace(/-/g, " ")}
+                        </strong>
                       </span>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>

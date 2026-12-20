@@ -18,6 +18,13 @@ export interface CartItem {
   quantity: number;
 }
 
+interface ToastEntry {
+  productName: string;
+  mode: ProductMode;
+  quantity: number;
+  id: number;
+}
+
 interface CartContextType {
   items: CartItem[];
   addItem: (item: Omit<CartItem, "quantity"> & { quantity?: number }) => void;
@@ -29,6 +36,11 @@ interface CartContextType {
   totalPrice: number;
   totalPriceByCurrency: Record<Currency, number>;
   currency: Currency | null;
+  drawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
+  toast: ToastEntry | null;
+  dismissToast: () => void;
 }
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -48,6 +60,8 @@ function loadCart(): CartItem[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [toast, setToast] = useState<ToastEntry | null>(null);
 
   useEffect(() => {
     setItems(loadCart());
@@ -59,6 +73,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
     }
   }, [items, loaded]);
+
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const addItem = useCallback((item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
     const qty = item.quantity || 1;
@@ -73,6 +91,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return [...prev, { ...item, quantity: qty }];
     });
+    const id = Date.now();
+    setToast({ productName: item.productName, mode: item.mode, quantity: qty, id });
+    setTimeout(() => {
+      setToast((curr) => (curr?.id === id ? null : curr));
+    }, 3200);
   }, []);
 
   const removeItem = useCallback((productId: string, mode: ProductMode) => {
@@ -113,7 +136,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQuantity, updateNotes, clearCart, totalItems, totalPrice, totalPriceByCurrency, currency }}
+      value={{
+        items,
+        addItem,
+        removeItem,
+        updateQuantity,
+        updateNotes,
+        clearCart,
+        totalItems,
+        totalPrice,
+        totalPriceByCurrency,
+        currency,
+        drawerOpen,
+        openDrawer,
+        closeDrawer,
+        toast,
+        dismissToast,
+      }}
     >
       {children}
     </CartContext.Provider>

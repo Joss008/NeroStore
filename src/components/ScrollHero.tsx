@@ -1,448 +1,521 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { products as staticProducts, type Product } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
-import { useCart } from "@/lib/cart";
-import LiquidGlassCard from "@/components/LiquidGlassCard";
-import HeroKineticHeadline from "@/components/HeroKineticHeadline";
+import { useCart, type ProductMode } from "@/lib/cart";
 
-interface HeroFruit {
+interface FeaturedArtifact {
   id: string;
   name: string;
   rarity: string;
-  description: string;
+  tagline: string;
   image: string;
-  fallbackHref: string;
-  fallbackPricePEN: number;
-  positionClass: string;
+  glow: string;
   badgeClass: string;
-  ringClass: string;
-  hoverScale: number;
-  isCenter?: boolean;
+  fallbackHref: string;
 }
 
-const HERO_FRUITS: HeroFruit[] = [
+const FEATURED_ARTIFACTS: FeaturedArtifact[] = [
   {
     id: "dragon",
     name: "Dragon",
     rarity: "Mythical",
-    description:
-      "Transformación de dragón oriental y occidental con ataques devastadores de fuego y vuelo ilimitado.",
+    tagline: "Transformación oriental y occidental con fuego masivo y vuelo ilimitado.",
     image: "/hero-dragon.png",
+    glow: "rgba(239, 68, 68, 0.28)",
+    badgeClass: "rarity-mythical",
     fallbackHref: "/productos/dragon",
-    fallbackPricePEN: 230,
-    positionClass: "inset-0 flex items-center justify-center",
-    badgeClass: "rarity-mythic",
-    ringClass: "from-accent/40 to-red-900/40",
-    hoverScale: 1.25,
-    isCenter: true,
   },
   {
     id: "kitsune",
     name: "Kitsune",
     rarity: "Mythical",
-    description:
-      "Velocidad espectral, colas de fuego azul y combos letales para dominar PvP.",
+    tagline: "Velocidad espectral y combos de fuego azul ideales para dominar PvP.",
     image: "/hero-kitsune.png",
-    fallbackHref: "/productos?categoria=Mythical+Fruits",
-    fallbackPricePEN: 260,
-    positionClass: "-top-2 -right-2 w-20 h-20",
+    glow: "rgba(234, 179, 8, 0.24)",
     badgeClass: "rarity-legendary",
-    ringClass: "bg-legendary/30 border-legendary/50",
-    hoverScale: 1.5,
-  },
-  {
-    id: "magnet",
-    name: "Gravity",
-    rarity: "Rare",
-    description:
-      "Manipulación gravitacional y control de área con impacto masivo.",
-    image: "/hero-magnet.png",
-    fallbackHref: "/productos?categoria=Rare+Fruits",
-    fallbackPricePEN: 78,
-    positionClass: "-bottom-2 -left-2 w-20 h-20",
-    badgeClass: "rarity-rare",
-    ringClass: "bg-rare/30 border-rare/50",
-    hoverScale: 1.5,
+    fallbackHref: "/productos?categoria=Mythical+Fruits",
   },
   {
     id: "rumble",
     name: "Rumble",
     rarity: "Legendary",
-    description:
-      "Descargas eléctricas, 3x Flash Step y stuns en área ideales para combos.",
+    tagline: "Descargas eléctricas, movilidad rápida y control de área en combate.",
     image: "/hero-rumble.png",
-    fallbackHref: "/productos?categoria=Legendary+Fruits",
-    fallbackPricePEN: 150,
-    positionClass: "top-16 -left-10 w-16 h-16",
+    glow: "rgba(34, 211, 238, 0.22)",
     badgeClass: "rarity-uncommon",
-    ringClass: "bg-uncommon/30 border-uncommon/50",
-    hoverScale: 1.5,
+    fallbackHref: "/productos?categoria=Legendary+Fruits",
+  },
+  {
+    id: "magnet",
+    name: "Gravity",
+    rarity: "Rare",
+    tagline: "Manipulación gravitacional y ataques de impacto para combos de zona.",
+    image: "/hero-magnet.png",
+    glow: "rgba(168, 85, 247, 0.22)",
+    badgeClass: "rarity-rare",
+    fallbackHref: "/productos?categoria=Rare+Fruits",
   },
 ];
 
-interface CardAnchor {
-  centerY: number;
-  leftCardRight: number;
-  rightCardLeft: number;
-}
+const SATELLITE_SLOTS = [
+  "top-4 left-4 sm:top-6 sm:left-6",
+  "top-4 right-4 sm:top-6 sm:right-6",
+  "bottom-4 left-6 sm:bottom-6 sm:left-10",
+];
 
-export default function ScrollHero() {
+export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }) {
   const { products: mergedProducts } = useMergedProducts(staticProducts);
   const currency = useCurrency();
   const { addItem } = useCart();
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [cardAnchor, setCardAnchor] = useState<CardAnchor | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [mode, setMode] = useState<ProductMode>("permanente");
+  const [quantity, setQuantity] = useState(1);
   const [addedId, setAddedId] = useState<string | null>(null);
+  const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
-  function activateFruit(
-    id: string,
-    targetEl: HTMLElement,
-    hoverScale: number
-  ) {
-    setHoveredId(id);
-    if (!stageRef.current) return;
-
-    const stageRect = stageRef.current.getBoundingClientRect();
-    const itemRect = targetEl.getBoundingClientRect();
-    // Use unscaled width/height when already hovered by normalizing with current scale if needed,
-    // or compute directly from the element's current visual box:
-    const centerY = itemRect.top - stageRect.top + itemRect.height / 2;
-    const isAlreadyActive = hoveredId === id;
-    const effectiveScale = isAlreadyActive ? 1 : hoverScale;
-    const halfExpandX = (itemRect.width * (effectiveScale - 1)) / 2;
-    const gap = 16;
-
-    const leftEdge = itemRect.left - stageRect.left - halfExpandX - gap;
-    const rightEdge = itemRect.right - stageRect.left + halfExpandX + gap;
-
-    // Clamp right card so it never overflows the right edge of the viewport
-    const maxRightCardLeft = window.innerWidth - stageRect.left - 224;
-    const clampedRightLeft = Math.min(rightEdge, maxRightCardLeft);
-
-    // Clamp vertical center within stage bounds with comfortable padding
-    const clampedCenterY = Math.max(40, Math.min(stageRect.height - 40, centerY));
-
-    setCardAnchor({
-      centerY: clampedCenterY,
-      leftCardRight: stageRect.width - leftEdge,
-      rightCardLeft: clampedRightLeft,
-    });
-  }
-
-  const enrichedFruits = useMemo(() => {
-    return HERO_FRUITS.map((fruit) => {
+  const items = useMemo(() => {
+    return FEATURED_ARTIFACTS.map((item) => {
       const match: Product | undefined = mergedProducts.find(
         (p) =>
-          p.slug.toLowerCase() === fruit.id ||
-          p.name.toLowerCase().includes(fruit.id)
+          p.slug.toLowerCase() === item.id ||
+          p.name.toLowerCase().includes(item.id)
       );
       return {
-        ...fruit,
+        ...item,
         product: match,
-        href: match ? `/productos/${match.slug}` : fruit.fallbackHref,
-        description: match?.shortDescription || fruit.description,
+        href: match ? `/productos/${match.slug}` : item.fallbackHref,
+        tagline: match?.shortDescription || item.tagline,
         price: match ? match.prices[currency] : undefined,
+        physicalPrice: match?.physicalPrices?.[currency],
         originalPrice: match?.originalPrices?.[currency],
       };
     });
   }, [mergedProducts, currency]);
 
-  const activeFruit = enrichedFruits.find((f) => f.id === hoveredId) || null;
+  const selectItem = useCallback((idx: number) => {
+    setSelectedIndex(idx);
+    setMode("permanente");
+    setQuantity(1);
+  }, []);
 
-  function handleQuickAdd(
-    e: React.MouseEvent,
-    fruit: (typeof enrichedFruits)[number]
-  ) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!fruit.product || !fruit.product.inStock) return;
+  const goPrev = useCallback(() => {
+    selectItem(selectedIndex === 0 ? items.length - 1 : selectedIndex - 1);
+  }, [selectedIndex, items.length, selectItem]);
 
-    addItem({
-      productId: fruit.product.id,
-      productName: fruit.product.name,
-      slug: fruit.product.slug,
-      price: fruit.product.prices[currency],
-      currency,
-      mode: "permanente",
-      image: fruit.product.gradient,
-      category: fruit.product.category,
-      notes: "",
+  const goNext = useCallback(() => {
+    selectItem((selectedIndex + 1) % items.length);
+  }, [selectedIndex, items.length, selectItem]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (e.key === "ArrowLeft") goPrev();
+      if (e.key === "ArrowRight") goNext();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goPrev, goNext]);
+
+  function handleStagePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (!stageRef.current) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Number((-ny * 14).toFixed(2)),
+      ry: Number((nx * 16).toFixed(2)),
     });
-    setAddedId(fruit.id);
-    setTimeout(() => setAddedId(null), 1500);
+    stageRef.current.style.setProperty("--gx", `${((nx + 0.5) * 100).toFixed(1)}%`);
+    stageRef.current.style.setProperty("--gy", `${((ny + 0.5) * 100).toFixed(1)}%`);
   }
 
+  function handleStagePointerLeave() {
+    setTilt({ rx: 0, ry: 0 });
+  }
+
+  const active = items[selectedIndex];
+  const hasPhysical =
+    typeof active.physicalPrice === "number" && active.physicalPrice > 0;
+  const activeMode: ProductMode = hasPhysical ? mode : "permanente";
+  const unitPrice =
+    activeMode === "fisico" && active.physicalPrice
+      ? active.physicalPrice
+      : active.price;
+  const hasDiscount =
+    activeMode === "permanente" &&
+    typeof active.originalPrice === "number" &&
+    typeof unitPrice === "number" &&
+    active.originalPrice > unitPrice;
+
+  function handleQuickAdd() {
+    if (!active.product || !active.product.inStock || unitPrice === undefined) return;
+    addItem({
+      productId: active.product.id,
+      productName: active.product.name,
+      slug: active.product.slug,
+      price: unitPrice,
+      currency,
+      mode: activeMode,
+      image: active.product.gradient,
+      category: active.product.category,
+      notes: "",
+      quantity,
+    });
+    setAddedId(active.id);
+    setTimeout(() => setAddedId(null), 1600);
+  }
+
+  const satellites = items
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ idx }) => idx !== selectedIndex);
+
   return (
-    <section className="relative w-full overflow-x-clip border-b border-white/5">
-      {/* Translucent Atmospheric Gradients so AeroShards shows through */}
-      <div className="absolute inset-0 bg-gradient-to-br from-accent/15 via-scene-950/55 to-transparent pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(239,68,68,0.2),transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_70%,rgba(239,68,68,0.1),transparent_50%)] pointer-events-none" />
-
-      {/* Subtle Spotlight Dimmer when hovering a fruit */}
-      <div
-        className={`hidden lg:block absolute inset-0 bg-black/45 backdrop-blur-[4px] z-20 pointer-events-none transition-opacity duration-300 ${
-          activeFruit ? "opacity-100" : "opacity-0"
-        }`}
-      />
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-30 py-10 sm:py-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
-          {/* Left Copy (blurs out when a fruit is hovered) */}
-          <div
-            className={`lg:col-span-6 space-y-4 text-center lg:text-left transition-all duration-300 ${
-              activeFruit ? "lg:blur-[5px] lg:opacity-35 lg:scale-[0.99]" : ""
-            }`}
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              <span>Catálogo Blox Fruits</span>
+    <section className="relative overflow-hidden border-b border-white/[0.06]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Left Column: Value Proposition & CTAs */}
+          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.14] text-xs font-medium text-[#A1A1AA]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
+              <span>NeroStore · Tienda oficial de Blox Fruits</span>
             </div>
 
-            <HeroKineticHeadline />
+            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-[#F5F5F5]">
+              Frutas míticas, gamepasses y servicios{" "}
+              <span className="text-accent">al instante.</span>
+            </h1>
 
-            <p className="text-white/60 text-sm sm:text-base max-w-xl mx-auto lg:mx-0 leading-relaxed pt-2">
-              Catálogo profesional de frutas Blox Fruits, gamepasses y servicios
-              de farmeo. Atención personalizada y precios justos.
+            <p className="text-[#A1A1AA] text-sm sm:text-base lg:text-[17px] leading-relaxed max-w-xl mx-auto lg:mx-0">
+              Equipa tu cuenta en{" "}
+              <strong className="text-[#F5F5F5] font-semibold">NeroStore</strong> con
+              frutas permanentes o físicas, gamepasses oficiales y farmeo profesional.
+              Precios claros en tu moneda y atención directa en cada pedido.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-3">
-              <a
-                href="#catalogo"
-                className="bg-accent hover:bg-accent-light text-white font-semibold text-sm sm:text-base px-6 py-3 rounded-full transition-all active:scale-[0.97] glow-red"
-              >
-                VER CATÁLOGO COMPLETO
-              </a>
-              <Link
-                href="/productos?categoria=Servicios"
-                className="group/btn relative overflow-hidden inline-flex items-center justify-center border border-white/25 bg-white/[0.03] backdrop-blur-md text-white font-semibold text-sm sm:text-base px-6 py-3 rounded-full active:scale-[0.96] transition-[transform,border-color] duration-150 ease-out"
-              >
-                <span
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-1">
+              <a href="#catalogo" className="btn-primary px-7 py-3.5 text-sm sm:text-[15px]">
+                <span>Explorar catálogo</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
-                  className="absolute inset-0 origin-right scale-x-0 bg-white transition-transform duration-200 ease-out group-hover/btn:origin-left group-hover/btn:scale-x-100"
-                />
-                <span className="relative z-10 transition-colors duration-200 group-hover/btn:text-neutral-950">
-                  Ver servicios
-                </span>
-              </Link>
+                >
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                  <polyline points="12 5 19 12 12 19" />
+                </svg>
+              </a>
+
+              {hasOffers && (
+                <a
+                  href="#ofertas"
+                  className="btn-secondary px-7 py-3.5 text-sm sm:text-[15px]"
+                >
+                  Descubrir ofertas
+                </a>
+              )}
+            </div>
+
+            <div className="pt-5 border-t border-white/[0.08] grid grid-cols-3 gap-3 sm:gap-6 max-w-lg mx-auto lg:mx-0">
+              <div>
+                <p className="text-base sm:text-lg font-bold text-[#F5F5F5]">100%</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA] mt-0.5">
+                  Entrega verificada
+                </p>
+              </div>
+              <div>
+                <p className="text-base sm:text-lg font-bold text-[#F5F5F5] tabular-nums">
+                  PEN · MXN · COP
+                </p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA] mt-0.5">
+                  Moneda local
+                </p>
+              </div>
+              <div>
+                <p className="text-base sm:text-lg font-bold text-[#F5F5F5]">24/7</p>
+                <p className="text-[11px] sm:text-xs text-[#A1A1AA] mt-0.5">
+                  Soporte directo
+                </p>
+              </div>
             </div>
           </div>
 
-          {/* Right Visual Stage (PC Hover Fusion) */}
-          <div
-            className="lg:col-span-6 hidden lg:flex justify-center items-center lg:pr-24 xl:pr-28"
-            onMouseLeave={() => setHoveredId(null)}
-          >
-            <div ref={stageRef} className="relative w-96 h-96">
-              {/* Background Glow */}
-              <div className="absolute inset-0 rounded-full bg-accent/30 blur-3xl animate-pulse pointer-events-none" />
+          {/* Right Column: Interactive Showcase Card */}
+          <div className="lg:col-span-6">
+            <div
+              ref={stageRef}
+              onPointerMove={handleStagePointerMove}
+              onPointerLeave={handleStagePointerLeave}
+              className="relative"
+            >
+              {/* Dynamic ambient glow (no card container) */}
+              <div
+                aria-hidden="true"
+                className="absolute -inset-10 transition-all duration-500 pointer-events-none blur-2xl"
+                style={{
+                  background: `radial-gradient(circle at 50% 32%, ${active.glow}, transparent 58%)`,
+                }}
+              />
 
-              {/* Center: Dragon */}
-              {enrichedFruits
-                .filter((f) => f.isCenter)
-                .map((dragon) => {
-                  const isHovered = hoveredId === dragon.id;
-                  const dimmed = hoveredId !== null && !isHovered;
-                  return (
-                    <div
-                      key={dragon.id}
-                      className="absolute inset-0 flex items-center justify-center pointer-events-none"
+              {/* Top bar */}
+              <div className="relative z-10 flex items-center justify-between gap-2 mb-2">
+                <span
+                  className={`text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-md border ${active.badgeClass}`}
+                >
+                  {active.rarity}
+                </span>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+                    {String(selectedIndex + 1).padStart(2, "0")} /{" "}
+                    {String(items.length).padStart(2, "0")}
+                  </span>
+                </div>
+              </div>
+
+              {/* Interactive 3D Stage with Orbiting Satellites & Arrows */}
+              <div className="relative z-10 h-64 sm:h-80 flex items-center justify-center my-1 [perspective:900px]">
+                {/* Previous Arrow */}
+                <button
+                  type="button"
+                  onClick={goPrev}
+                  aria-label="Producto anterior"
+                  className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md border border-white/[0.18] text-[#F5F5F5] flex items-center justify-center transition-all active:scale-95 focus-ring"
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="15 18 9 12 15 6" />
+                  </svg>
+                </button>
+
+                {/* Next Arrow */}
+                <button
+                  type="button"
+                  onClick={goNext}
+                  aria-label="Siguiente producto"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md border border-white/[0.18] text-[#F5F5F5] flex items-center justify-center transition-all active:scale-95 focus-ring"
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </button>
+
+                {/* Floating Orbiting Satellites (hover or click to swap) */}
+                {satellites.map(({ item, idx }, slotIdx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => selectItem(idx)}
+                    onMouseEnter={() => selectItem(idx)}
+                    aria-label={`Destacar ${item.name}`}
+                    className={`hidden sm:flex absolute ${SATELLITE_SLOTS[slotIdx]} z-10 w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.14] backdrop-blur-md border border-white/[0.16] p-1.5 items-center justify-center opacity-70 hover:opacity-100 hover:scale-125 transition-all duration-300 focus-ring`}
+                  >
+                    <img
+                      src={item.image}
+                      alt=""
+                      className="w-full h-full object-contain"
+                    />
+                  </button>
+                ))}
+
+                {/* Main 3D-Tilted Product Visual */}
+                <Link
+                  href={active.href}
+                  aria-label={`Ver ${active.name}`}
+                  className="relative z-10 flex items-center justify-center transition-transform duration-200 ease-out focus-ring rounded-2xl"
+                  style={{
+                    transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateZ(16px)`,
+                  }}
+                >
+                  <img
+                    key={active.id}
+                    src={active.image}
+                    alt={`Fruta ${active.name} en NeroStore`}
+                    className="w-52 h-52 sm:w-72 sm:h-72 object-contain animate-scale-in drop-shadow-[0_24px_36px_rgba(0,0,0,0.8)] hover:scale-105 transition-transform duration-300"
+                  />
+                </Link>
+              </div>
+
+              {/* Active Item Info + Inline Mode & Quantity */}
+              <div className="relative z-10 pt-2 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-bold text-[#F5F5F5]">
+                      {active.name}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-[#A1A1AA] mt-0.5 line-clamp-2">
+                      {active.tagline}
+                    </p>
+                  </div>
+
+                  {typeof unitPrice === "number" && (
+                    <div className="sm:text-right shrink-0">
+                      <div className="flex sm:justify-end items-baseline gap-2">
+                        <span className="text-xl sm:text-2xl font-bold text-[#F5F5F5] tabular-nums">
+                          {formatCurrency(unitPrice * quantity, currency)}
+                        </span>
+                        {hasDiscount && (
+                          <span className="text-xs text-[#71717A] line-through tabular-nums">
+                            {formatCurrency(active.originalPrice! * quantity, currency)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[#A1A1AA]">
+                        {activeMode === "permanente" ? "Permanente" : "Físico"} · {currency}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Interactive Mode + Quantity + Action Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {hasPhysical && (
+                      <div className="inline-flex p-0.5 rounded-xl bg-black/35 border border-white/[0.1]">
+                        <button
+                          type="button"
+                          onClick={() => setMode("permanente")}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                            activeMode === "permanente"
+                              ? "bg-white text-neutral-950"
+                              : "text-[#A1A1AA] hover:text-white"
+                          }`}
+                        >
+                          Perm.
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMode("fisico")}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                            activeMode === "fisico"
+                              ? "bg-white text-neutral-950"
+                              : "text-[#A1A1AA] hover:text-white"
+                          }`}
+                        >
+                          Físico
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="inline-flex items-center gap-1 bg-black/35 border border-white/[0.1] rounded-xl p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        disabled={quantity <= 1}
+                        aria-label="Disminuir cantidad"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-xs text-[#A1A1AA] hover:text-white disabled:opacity-30"
+                      >
+                        −
+                      </button>
+                      <span className="w-5 text-center text-xs font-bold text-[#F5F5F5] tabular-nums">
+                        {quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                        aria-label="Aumentar cantidad"
+                        className="w-7 h-7 rounded-lg flex items-center justify-center text-xs text-[#A1A1AA] hover:text-white"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 ml-auto">
+                    <Link
+                      href={active.href}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.07] hover:bg-white/[0.14] text-[#F5F5F5] border border-white/[0.14] transition-colors focus-ring"
                     >
-                      <Link
-                        href={dragon.href}
-                        onMouseEnter={(e) =>
-                          activateFruit(dragon.id, e.currentTarget, dragon.hoverScale)
-                        }
-                        className={`pointer-events-auto relative w-72 h-72 transition-all duration-500 ease-out ${
-                          isHovered
-                            ? "scale-125 z-30"
-                            : dimmed
-                              ? "scale-95 opacity-30 blur-[4px]"
-                              : "scale-100 hover:scale-110"
+                      Ver detalle
+                    </Link>
+                    {active.product && active.product.inStock && (
+                      <button
+                        type="button"
+                        onClick={handleQuickAdd}
+                        className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all focus-ring ${
+                          addedId === active.id
+                            ? "bg-[#22C55E] text-[#080808]"
+                            : "bg-accent hover:bg-accent-light text-white shadow-accent-sm"
                         }`}
                       >
-                        <div className="absolute inset-0 rounded-full bg-gradient-to-br from-accent/40 to-red-900/40 blur-2xl" />
-                        <img
-                          src={dragon.image}
-                          alt={dragon.name}
-                          className="relative w-full h-full object-contain drop-shadow-[0_0_30px_rgba(239,68,68,0.5)]"
-                        />
-                      </Link>
-                    </div>
-                  );
-                })}
+                        {addedId === active.id ? "Agregado ✓" : "+ Agregar"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
 
-              {/* Orbiting Satellite Fruits */}
-              {enrichedFruits
-                .filter((f) => !f.isCenter)
-                .map((fruit) => {
-                  const isHovered = hoveredId === fruit.id;
-                  const dimmed = hoveredId !== null && !isHovered;
+              {/* Thumbnail Switcher */}
+              <div
+                className="relative z-10 grid grid-cols-4 gap-2 mt-5"
+                role="tablist"
+                aria-label="Productos destacados en portada"
+              >
+                {items.map((item, idx) => {
+                  const isSelected = idx === selectedIndex;
                   return (
-                    <Link
-                      key={fruit.id}
-                      href={fruit.href}
-                      onMouseEnter={(e) =>
-                        activateFruit(fruit.id, e.currentTarget, fruit.hoverScale)
-                      }
-                      className={`absolute ${fruit.positionClass} rounded-full border flex items-center justify-center backdrop-blur-sm overflow-hidden p-1.5 transition-all duration-500 ease-out ${fruit.ringClass} ${
-                        isHovered
-                          ? "scale-150 z-30 ring-2 ring-white/40 shadow-[0_0_30px_rgba(239,68,68,0.45)]"
-                          : dimmed
-                            ? "opacity-30 blur-[4px] scale-95"
-                            : "hover:scale-125 z-20"
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => selectItem(idx)}
+                      onMouseEnter={() => selectItem(idx)}
+                      className={`group flex flex-col items-center gap-1.5 p-2 rounded-xl border transition-all duration-200 focus-ring ${
+                        isSelected
+                          ? "bg-white/[0.1] border-accent/60 text-[#F5F5F5]"
+                          : "bg-black/25 border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.2] hover:text-[#F5F5F5]"
                       }`}
                     >
                       <img
-                        src={fruit.image}
-                        alt={fruit.name}
-                        className="w-full h-full object-contain"
+                        src={item.image}
+                        alt=""
+                        className={`w-9 h-9 sm:w-10 sm:h-10 object-contain transition-transform duration-200 ${
+                          isSelected ? "scale-110" : "group-hover:scale-105"
+                        }`}
                       />
-                    </Link>
+                      <span className="text-[11px] font-medium truncate max-w-full">
+                        {item.name}
+                      </span>
+                    </button>
                   );
                 })}
-
-              {/* Decorative second Kitsune (bottom-right) */}
-              <div
-                onMouseEnter={(e) => activateFruit("kitsune", e.currentTarget, 1.5)}
-                className={`absolute -bottom-4 right-4 w-14 h-14 rounded-full bg-accent/30 border border-accent/50 flex items-center justify-center backdrop-blur-sm overflow-hidden p-1 transition-all duration-500 cursor-pointer ${
-                  hoveredId === "kitsune"
-                    ? "scale-125 z-30"
-                    : hoveredId !== null
-                      ? "opacity-30 blur-[4px]"
-                      : ""
-                }`}
-              >
-                <img
-                  src="/hero-kitsune.png"
-                  alt="Kitsune fruit"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-
-              {/* HOVER CARD LEFT: Información */}
-              <div
-                style={
-                  cardAnchor
-                    ? {
-                        top: `${cardAnchor.centerY}px`,
-                        right: `${cardAnchor.leftCardRight}px`,
-                      }
-                    : undefined
-                }
-                className={`pointer-events-none absolute -translate-y-1/2 z-40 w-60 transition-all duration-300 ease-out ${
-                  activeFruit && cardAnchor
-                    ? "opacity-100 translate-x-0 scale-100"
-                    : "opacity-0 translate-x-4 scale-95"
-                }`}
-              >
-                {activeFruit && (
-                  <LiquidGlassCard className="rounded-2xl p-4 sm:p-5 pointer-events-auto">
-                    <div className="relative z-10 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full border ${activeFruit.badgeClass}`}
-                        >
-                          {activeFruit.rarity}
-                        </span>
-                        <span className="text-[10px] uppercase tracking-widest text-white/45">
-                          Info
-                        </span>
-                      </div>
-                      <h3
-                        className="text-white text-2xl font-bold leading-tight"
-                        style={{ fontFamily: "var(--font-cormorant)" }}
-                      >
-                        {activeFruit.name}
-                      </h3>
-                      <p className="text-white/70 text-xs leading-relaxed line-clamp-3">
-                        {activeFruit.description}
-                      </p>
-                      <Link
-                        href={activeFruit.href}
-                        className="inline-block text-[11px] font-semibold text-accent hover:text-accent-light pt-1"
-                      >
-                        Ver ficha →
-                      </Link>
-                    </div>
-                  </LiquidGlassCard>
-                )}
-              </div>
-
-              {/* HOVER CARD RIGHT: Precio */}
-              <div
-                style={
-                  cardAnchor
-                    ? {
-                        top: `${cardAnchor.centerY}px`,
-                        left: `${cardAnchor.rightCardLeft}px`,
-                      }
-                    : undefined
-                }
-                className={`pointer-events-none absolute -translate-y-1/2 z-40 w-52 transition-all duration-300 ease-out ${
-                  activeFruit && cardAnchor
-                    ? "opacity-100 translate-x-0 scale-100"
-                    : "opacity-0 -translate-x-4 scale-95"
-                }`}
-              >
-                {activeFruit && (
-                  <LiquidGlassCard className="rounded-2xl p-4 sm:p-5 pointer-events-auto">
-                    <div className="relative z-10 space-y-3">
-                      <div>
-                        <span className="block text-[9px] tracking-[0.2em] uppercase text-white/45 mb-1">
-                          Precio · {currency}
-                        </span>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-2xl font-bold text-accent tabular-nums">
-                            {activeFruit.price !== undefined
-                              ? formatCurrency(activeFruit.price, currency)
-                              : "Consultar"}
-                          </span>
-                          {activeFruit.originalPrice &&
-                            activeFruit.price !== undefined &&
-                            activeFruit.originalPrice > activeFruit.price && (
-                              <span className="text-xs text-white/35 line-through tabular-nums">
-                                {formatCurrency(
-                                  activeFruit.originalPrice,
-                                  currency
-                                )}
-                              </span>
-                            )}
-                        </div>
-                      </div>
-
-                      {activeFruit.product && activeFruit.product.inStock ? (
-                        <button
-                          type="button"
-                          onClick={(e) => handleQuickAdd(e, activeFruit)}
-                          className={`w-full py-2 px-3 rounded-full text-xs font-semibold transition-all shadow-md ${
-                            addedId === activeFruit.id
-                              ? "bg-emerald-500 text-white"
-                              : "bg-white text-neutral-900 hover:bg-white/90"
-                          }`}
-                        >
-                          {addedId === activeFruit.id
-                            ? "✓ Agregado"
-                            : "Agregar →"}
-                        </button>
-                      ) : (
-                        <Link
-                          href={activeFruit.href}
-                          className="block w-full text-center py-2 px-3 rounded-full bg-white text-neutral-900 hover:bg-white/90 text-xs font-semibold transition-all shadow-md"
-                        >
-                          Ver →
-                        </Link>
-                      )}
-                    </div>
-                  </LiquidGlassCard>
-                )}
               </div>
             </div>
           </div>

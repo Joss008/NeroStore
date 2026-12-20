@@ -2,24 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { products as staticProducts, getRelated, type Product, type Currency } from "@/lib/products";
+import { products as staticProducts, type Product } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
 import AddToCartButton from "./AddToCartButton";
 import ProductImage from "@/components/ProductImage";
+import ProductCard from "@/components/ProductCard";
 import type { ProductMode } from "@/lib/cart";
 
 export default function ProductDetailClient({ slug }: { slug: string }) {
   const { products, loaded } = useMergedProducts(staticProducts);
   const currency = useCurrency();
   const [product, setProduct] = useState<Product | undefined>(undefined);
-
-  const hasPhysical = useMemo(() => {
-    if (!product?.physicalPrices) return false;
-    return Object.values(product.physicalPrices).some((v) => typeof v === "number" && v > 0);
-  }, [product]);
-
   const [mode, setMode] = useState<ProductMode>("permanente");
 
   useEffect(() => {
@@ -29,17 +24,50 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
     setMode("permanente");
   }, [products, loaded, slug]);
 
-  if (!loaded || !product) {
+  const hasPhysical = useMemo(() => {
+    if (!product?.physicalPrices) return false;
+    const p = product.physicalPrices[currency];
+    return typeof p === "number" && p > 0;
+  }, [product, currency]);
+
+  const related = useMemo(() => {
+    if (!product) return [];
+    return products
+      .filter((p) => p.id !== product.id && p.category === product.category)
+      .slice(0, 4);
+  }, [products, product]);
+
+  if (!loaded) {
     return (
-      <div className="min-h-screen bg-scene-950 flex items-center justify-center">
-        <div className="text-white/40 text-sm">
-          {!loaded ? "Cargando..." : "Producto no encontrado"}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+          <div className="lg:col-span-6 aspect-square rounded-2xl skeleton-shimmer" />
+          <div className="lg:col-span-6 surface-card p-6 sm:p-8 space-y-5">
+            <div className="h-5 w-32 rounded-md skeleton-shimmer" />
+            <div className="h-10 w-2/3 rounded-md skeleton-shimmer" />
+            <div className="h-8 w-40 rounded-md skeleton-shimmer" />
+            <div className="h-24 w-full rounded-xl skeleton-shimmer" />
+            <div className="h-12 w-full rounded-xl skeleton-shimmer" />
+          </div>
         </div>
-        {loaded && !product && (
-          <Link href="/productos" className="ml-3 text-accent text-sm hover:underline">
+      </div>
+    );
+  }
+
+  if (!product) {
+    return (
+      <div className="max-w-md mx-auto px-4 py-24 text-center">
+        <div className="surface-card p-8 space-y-4">
+          <h1 className="text-xl font-bold text-[#F5F5F5]">
+            Producto no encontrado
+          </h1>
+          <p className="text-sm text-[#A1A1AA]">
+            El artículo que buscas no está disponible o cambió de ubicación.
+          </p>
+          <Link href="/productos" className="btn-primary inline-flex">
             Volver al catálogo
           </Link>
-        )}
+        </div>
       </div>
     );
   }
@@ -47,276 +75,326 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const isFruit = product.category.endsWith("Fruits");
   const permanentPrice = product.prices[currency];
   const physicalPrice = product.physicalPrices?.[currency];
+  const activeMode: ProductMode =
+    isFruit && hasPhysical && physicalPrice ? mode : "permanente";
+  const selectedPrice =
+    activeMode === "fisico" && physicalPrice ? physicalPrice : permanentPrice;
 
-  const selectedPrice = mode === "permanente" || !physicalPrice ? permanentPrice : physicalPrice;
-
-  const hasDiscount = product.originalPrices && product.originalPrices[currency] && product.originalPrices[currency]! > selectedPrice;
-  const originalPrice = product.originalPrices?.[currency];
+  const originalPrice =
+    activeMode === "permanente" ? product.originalPrices?.[currency] : undefined;
+  const hasDiscount =
+    typeof originalPrice === "number" && originalPrice > selectedPrice;
   const discount = hasDiscount
-    ? Math.round(((originalPrice! - selectedPrice) / originalPrice!) * 100)
+    ? Math.round(((originalPrice - selectedPrice) / originalPrice) * 100)
     : 0;
 
-  const related = getRelated(product.id, 4);
   const rarityClass = `rarity-${product.rarity.toLowerCase()}`;
 
   return (
     <div className="min-h-screen">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
-        <nav className="flex items-center gap-2 text-xs text-white/40">
-          <Link href="/" className="hover:text-accent transition-colors">Inicio</Link>
-          <span>/</span>
-          <Link href="/productos" className="hover:text-accent transition-colors">Catálogo</Link>
-          <span>/</span>
+      {/* Breadcrumb */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4">
+        <nav
+          aria-label="Ruta de navegación"
+          className="flex items-center gap-2 text-xs text-[#71717A]"
+        >
+          <Link href="/" className="hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm">
+            Inicio
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link
+            href="/productos"
+            className="hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm"
+          >
+            Catálogo
+          </Link>
+          <span aria-hidden="true">/</span>
           <Link
             href={`/productos?categoria=${encodeURIComponent(product.category)}`}
-            className="hover:text-accent transition-colors truncate max-w-[120px] sm:max-w-none"
+            className="hover:text-[#F5F5F5] transition-colors truncate max-w-[140px] sm:max-w-none focus-ring rounded-sm"
           >
             {product.category}
           </Link>
-          <span>/</span>
-          <span className="text-white/60 truncate">{product.name}</span>
+          <span aria-hidden="true">/</span>
+          <span className="text-[#F5F5F5] truncate">{product.name}</span>
         </nav>
       </div>
 
-      <section className="pb-12 px-4 sm:px-6">
+      {/* Product Main Layout */}
+      <section className="pb-14 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
-            <div className="space-y-4">
-              <div className="relative aspect-square rounded-2xl overflow-hidden border border-white/5 glow-red">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+            {/* Left: Primary Visual */}
+            <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-24">
+              <div className="relative aspect-square rounded-2xl overflow-hidden surface-card bg-[#0E0E11]">
                 <ProductImage product={product} size="xl" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent pointer-events-none" />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15 pointer-events-none"
+                />
 
-                {hasDiscount && (
-                  <div className="absolute top-4 right-4">
-                    <span className="text-sm font-bold px-3 py-1.5 rounded-full bg-red-500 text-white">
-                      -{discount}%
+                <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-2">
+                  <span
+                    className={`text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-lg border backdrop-blur-md ${rarityClass}`}
+                  >
+                    {product.rarity}
+                  </span>
+
+                  {hasDiscount && (
+                    <span className="text-xs font-bold px-3 py-1 rounded-lg bg-accent text-white shadow-sm">
+                      -{discount}% OFF
                     </span>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {!product.inStock && (
-                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                    <span className="text-white font-bold text-2xl tracking-wider uppercase">
+                  <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center z-20">
+                    <span className="text-sm font-bold tracking-[0.2em] uppercase text-[#F5F5F5] px-4 py-2 rounded-xl bg-[#121214] border border-white/15">
                       Agotado
                     </span>
                   </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-4 gap-2">
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="aspect-square rounded-xl overflow-hidden border border-white/5 flex items-center justify-center"
-                    style={{ background: product.gradient, opacity: 0.6 + i * 0.1 }}
-                  >
-                    <span className="text-3xl">{product.emoji}</span>
+              {/* Delivery & Trust Strip */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="surface-card p-3.5 flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-[#1B1B1F] border border-white/[0.08] text-accent flex items-center justify-center shrink-0">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      <path d="m9 12 2 2 4-4" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-[#F5F5F5]">Entrega segura</p>
+                    <p className="text-[11px] text-[#A1A1AA]">Verificada en juego</p>
                   </div>
-                ))}
+                </div>
+
+                <div className="surface-card p-3.5 flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-xl bg-[#1B1B1F] border border-white/[0.08] text-[#22C55E] flex items-center justify-center shrink-0">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-[#F5F5F5]">Soporte directo</p>
+                    <p className="text-[11px] text-[#A1A1AA]">WhatsApp 24/7</p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-col liquid-glass rounded-3xl p-5 sm:p-7">
-              <div className="flex flex-wrap items-center gap-2 mb-4">
-                <span
-                  className={`text-[10px] font-medium tracking-wider uppercase px-3 py-1 rounded-full border ${rarityClass}`}
-                >
-                  {product.rarity}
-                </span>
-                <span className="text-[10px] font-medium tracking-wider uppercase px-3 py-1 rounded-full bg-accent/10 text-accent border border-accent/20">
-                  {product.category}
-                </span>
-                {product.popular && (
-                  <span className="text-[10px] font-medium tracking-wider uppercase px-3 py-1 rounded-full bg-yellow-500/10 text-yellow-400 border border-yellow-500/30">
-                    🔥 Popular
+            {/* Right: Purchase & Info Panel */}
+            <div className="lg:col-span-6 surface-card p-6 sm:p-8 space-y-6">
+              {/* Metadata & Availability */}
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[#A1A1AA]">
+                    {product.category}
                   </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg border ${
+                      product.inStock
+                        ? "bg-[#22C55E]/10 border-[#22C55E]/30 text-[#22C55E]"
+                        : "bg-white/[0.05] border-white/10 text-[#A1A1AA]"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        product.inStock ? "bg-[#22C55E]" : "bg-[#71717A]"
+                      }`}
+                    />
+                    {product.inStock ? "Disponible" : "Sin stock"}
+                  </span>
+                </div>
+
+                <h1 className="text-3xl sm:text-4xl font-bold text-[#F5F5F5] tracking-tight">
+                  {product.name}
+                </h1>
+              </div>
+
+              {/* Price Block */}
+              <div className="pb-5 border-b border-white/[0.08]">
+                <div className="flex items-baseline gap-3 flex-wrap">
+                  <span className="text-3xl sm:text-4xl font-bold text-[#F5F5F5] tabular-nums">
+                    {formatCurrency(selectedPrice, currency)}
+                  </span>
+                  {hasDiscount && (
+                    <span className="text-base text-[#71717A] line-through tabular-nums">
+                      {formatCurrency(originalPrice, currency)}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium text-[#A1A1AA] uppercase">
+                    {currency}
+                  </span>
+                </div>
+
+                {/* Mode Selector for Fruits */}
+                {isFruit && hasPhysical && physicalPrice ? (
+                  <div className="mt-4 space-y-2.5">
+                    <span className="block text-xs font-medium text-[#A1A1AA]">
+                      Elige la modalidad de compra
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setMode("permanente")}
+                        aria-pressed={activeMode === "permanente"}
+                        className={`p-3 rounded-xl border text-left transition-all focus-ring ${
+                          activeMode === "permanente"
+                            ? "bg-accent/12 border-accent text-[#F5F5F5]"
+                            : "bg-[#0D0D0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-[#F5F5F5]">
+                            Permanente
+                          </span>
+                          <span className="text-xs font-semibold tabular-nums text-[#F5F5F5]">
+                            {formatCurrency(permanentPrice, currency)}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA] mt-1">
+                          Queda en tu cuenta para siempre
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMode("fisico")}
+                        aria-pressed={activeMode === "fisico"}
+                        className={`p-3 rounded-xl border text-left transition-all focus-ring ${
+                          activeMode === "fisico"
+                            ? "bg-accent/12 border-accent text-[#F5F5F5]"
+                            : "bg-[#0D0D0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-[#F5F5F5]">
+                            Físico
+                          </span>
+                          <span className="text-xs font-semibold tabular-nums text-[#F5F5F5]">
+                            {formatCurrency(physicalPrice, currency)}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA] mt-1">
+                          Entrega mediante trade en juego
+                        </p>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-[#A1A1AA] mt-2">
+                    Precio en {currency}. Pago mediante métodos verificados en NeroStore.
+                  </p>
                 )}
               </div>
 
-              <h1
-                className="text-3xl sm:text-4xl lg:text-5xl font-normal text-white mb-4"
-                style={{ fontFamily: "var(--font-cormorant)" }}
-              >
-                {product.name}
-              </h1>
-
-              <div className="flex items-center gap-3 mb-3 text-xs">
-                <span className="text-yellow-400">★★★★★</span>
-                <span className="text-white/60">4.9</span>
-                <span className="text-white/30">·</span>
-                <span className="text-white/60">+500 vendidos</span>
-              </div>
-
-              {/* Mode selector for fruits */}
-              {isFruit && hasPhysical && physicalPrice ? (
-                <div className="mb-4 bg-scene-900 border border-white/10 rounded-xl p-1 inline-flex">
-                  <button
-                    type="button"
-                    onClick={() => setMode("permanente")}
-                    className={`flex-1 px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
-                      mode === "permanente"
-                        ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    ♾️ Permanente
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode("fisico")}
-                    className={`flex-1 px-4 py-2 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
-                      mode === "fisico"
-                        ? "bg-orange-500/20 text-orange-400 border border-orange-500/30"
-                        : "text-white/60 hover:text-white"
-                    }`}
-                  >
-                    🕐 Físico
-                  </button>
-                </div>
-              ) : null}
-
-              <div className="flex items-baseline gap-3 mb-2">
-                <span className="text-4xl sm:text-5xl font-bold text-accent glow-text">
-                  {formatCurrency(selectedPrice, currency)}
-                </span>
-                {hasDiscount && (
-                  <span className="text-lg text-white/30 line-through">
-                    {formatCurrency(originalPrice!, currency)}
-                  </span>
-                )}
-              </div>
-
-              {/* Show both prices if available */}
-              {isFruit && hasPhysical && physicalPrice ? (
-                <div className="mb-6 space-y-1 text-xs">
-                  <div className="flex items-center gap-2 text-white/50">
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
-                    <span>Permanente:</span>
-                    <span className="text-white font-medium">{formatCurrency(permanentPrice, currency)}</span>
-                    <span className="text-white/30">(queda en tu cuenta para siempre)</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-white/50">
-                    <span className="w-2 h-2 rounded-full bg-orange-500" />
-                    <span>Físico:</span>
-                    <span className="text-white font-medium">{formatCurrency(physicalPrice, currency)}</span>
-                    <span className="text-white/30">(temporal, vía trade)</span>
-                  </div>
-                </div>
+              {/* Purchase Controls */}
+              {product.inStock ? (
+                <AddToCartButton
+                  productId={product.id}
+                  productName={product.name}
+                  slug={product.slug}
+                  price={selectedPrice}
+                  currency={currency}
+                  mode={activeMode}
+                  image={product.gradient}
+                  category={product.category}
+                />
               ) : (
-                <p className="text-white/40 text-xs mb-6">
-                  Precio en {currency}. Pago por métodos acordados.
-                </p>
+                <div className="bg-[#0D0D0F] border border-white/[0.08] rounded-xl p-5 text-center space-y-2">
+                  <p className="text-sm font-medium text-[#F5F5F5]">
+                    Este producto se encuentra agotado temporalmente.
+                  </p>
+                  <Link
+                    href="/productos"
+                    className="inline-block text-xs font-semibold text-accent hover:text-accent-light focus-ring rounded-sm"
+                  >
+                    Explorar productos disponibles →
+                  </Link>
+                </div>
               )}
 
-              <div className="bg-scene-900 border border-white/5 rounded-xl p-4 mb-6">
-                <p className="text-white/70 leading-relaxed text-sm">
+              {/* Description */}
+              <div className="pt-5 border-t border-white/[0.08] space-y-2.5">
+                <h2 className="text-xs font-semibold tracking-[0.14em] uppercase text-[#A1A1AA]">
+                  Descripción
+                </h2>
+                <p className="text-sm text-[#D4D4D8] leading-relaxed">
                   {product.description}
                 </p>
               </div>
 
+              {/* Features */}
               {product.features && product.features.length > 0 && (
-                <div className="mb-6">
-                  <h3 className="text-xs font-medium tracking-wider uppercase text-accent mb-3">
-                    Características
-                  </h3>
-                  <ul className="space-y-2">
+                <div className="pt-5 border-t border-white/[0.08] space-y-3">
+                  <h2 className="text-xs font-semibold tracking-[0.14em] uppercase text-[#A1A1AA]">
+                    Qué incluye
+                  </h2>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {product.features.map((feature, i) => (
-                      <li key={i} className="flex items-start gap-2.5 text-sm text-white/70">
-                        <span className="w-5 h-5 rounded-full bg-accent/20 text-accent flex items-center justify-center text-xs flex-shrink-0 mt-0.5">
+                      <li
+                        key={i}
+                        className="flex items-start gap-2.5 text-sm text-[#F5F5F5] bg-[#0D0D0F] border border-white/[0.06] rounded-xl px-3.5 py-2.5"
+                      >
+                        <span className="w-4 h-4 rounded-full bg-[#22C55E]/15 text-[#22C55E] flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                           ✓
                         </span>
-                        {feature}
+                        <span className="text-xs sm:text-sm leading-snug">{feature}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
               )}
-
-              <div className="grid grid-cols-1 gap-3 mb-6">
-                <div className="bg-white/[0.04] border border-white/10 rounded-xl p-3 flex items-center gap-2">
-                  <span className="text-xl">💬</span>
-                  <div>
-                    <p className="text-white text-xs font-semibold">Soporte directo</p>
-                    <p className="text-white/40 text-[10px]">Por WhatsApp</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-auto pt-4">
-                {product.inStock ? (
-                  <AddToCartButton
-                    productId={product.id}
-                    productName={product.name}
-                    slug={product.slug}
-                    price={selectedPrice}
-                    currency={currency}
-                    mode={mode}
-                    image={product.gradient}
-                    category={product.category}
-                  />
-                ) : (
-                  <div className="bg-scene-900 border border-white/10 rounded-xl p-4 text-center">
-                    <p className="text-white/60 text-sm">
-                      Este producto está agotado temporalmente.
-                    </p>
-                    <Link
-                      href="/productos"
-                      className="inline-block mt-3 text-accent text-sm hover:text-accent-light"
-                    >
-                      Ver productos similares →
-                    </Link>
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Related Products */}
       {related.length > 0 && (
-        <section className="py-16 px-4 sm:px-6 border-t border-white/5">
+        <section className="py-14 px-4 sm:px-6 border-t border-white/[0.06]">
           <div className="max-w-6xl mx-auto">
-            <h2
-              className="text-2xl sm:text-3xl font-normal text-white mb-8"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              También te podría interesar
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {related.map((p) => {
-                const pPrice = p.prices[currency];
-                const pOriginal = p.originalPrices?.[currency];
-                const pHasDiscount = pOriginal && pOriginal > pPrice;
-                return (
-                  <Link
-                    key={p.id}
-                    href={`/productos/${p.slug}`}
-                    className="group relative liquid-glass-card rounded-3xl overflow-hidden flex flex-col"
-                  >
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <ProductImage
-                        product={p}
-                        className="group-hover:scale-105 transition-transform duration-500"
-                      />
-                      {pHasDiscount && (
-                        <div className="absolute top-3 right-3">
-                          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-500 text-white">
-                            -{Math.round(((pOriginal! - pPrice) / pOriginal!) * 100)}%
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <div className="p-3.5 border-t border-white/15 bg-white/[0.04]">
-                      <h3 className="text-white text-sm font-bold truncate mb-0.5">
-                        {p.name}
-                      </h3>
-                      <span className="text-white font-semibold text-sm tabular-nums">
-                        {formatCurrency(pPrice, currency)}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
+            <div className="flex items-end justify-between gap-4 mb-7">
+              <div>
+                <span className="section-eyebrow mb-2">Recomendados</span>
+                <h2 className="text-2xl sm:text-3xl font-bold text-[#F5F5F5]">
+                  También te puede interesar
+                </h2>
+              </div>
+              <Link
+                href={`/productos?categoria=${encodeURIComponent(product.category)}`}
+                className="hidden sm:inline-flex text-sm font-semibold text-[#A1A1AA] hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm"
+              >
+                Ver más →
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+              {related.map((p, idx) => (
+                <ProductCard key={p.id} product={p} index={idx} />
+              ))}
             </div>
           </div>
         </section>

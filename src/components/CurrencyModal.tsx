@@ -2,7 +2,11 @@
 
 import { useEffect } from "react";
 import CircularCarousel from "./CircularCarousel";
-import { CURRENCY_COUNTRIES, CURRENCY_FLAG_IMAGES, CURRENCY_LABELS } from "@/lib/format";
+import {
+  CURRENCY_COUNTRIES,
+  CURRENCY_FLAG_IMAGES,
+  CURRENCY_LABELS,
+} from "@/lib/format";
 import type { Currency } from "@/lib/products";
 
 const CURRENCIES: Currency[] = ["PEN", "MXN", "COP"];
@@ -14,7 +18,12 @@ interface CurrencyModalProps {
   onClose: () => void;
 }
 
-export default function CurrencyModal({ open, currency, onSelect, onClose }: CurrencyModalProps) {
+export default function CurrencyModal({
+  open,
+  currency,
+  onSelect,
+  onClose,
+}: CurrencyModalProps) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -35,31 +44,48 @@ export default function CurrencyModal({ open, currency, onSelect, onClose }: Cur
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 modal-overlay animate-fade-in"
       role="dialog"
       aria-modal="true"
-      aria-label="Elegir país"
+      aria-labelledby="currency-modal-title"
     >
-      <div className="absolute inset-0 bg-black/75 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative w-full max-w-xl bg-scene-950/95 border border-white/10 rounded-3xl shadow-2xl overflow-hidden fade-in-up">
+      <div className="absolute inset-0" onClick={onClose} />
+      <div className="relative w-full max-w-xl surface-elevated overflow-hidden animate-scale-in">
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div>
-            <h2 className="text-white font-bold text-lg">Elige tu país</h2>
-            <p className="text-white/50 text-sm mt-0.5">Los precios se mostrarán en tu moneda local</p>
+            <h2
+              id="currency-modal-title"
+              className="text-[#F5F5F5] font-bold text-lg"
+            >
+              Elige tu país y moneda
+            </h2>
+            <p className="text-[#A1A1AA] text-sm mt-0.5">
+              Los precios en NeroStore se actualizarán a tu moneda local.
+            </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Cerrar"
-            className="shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/50 hover:text-white hover:border-accent/40 transition-colors flex items-center justify-center"
+            aria-label="Cerrar selector de moneda"
+            className="shrink-0 w-8 h-8 rounded-lg bg-[#121214] border border-white/[0.1] text-[#A1A1AA] hover:text-[#F5F5F5] hover:border-white/[0.2] transition-colors flex items-center justify-center focus-ring"
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
               <path d="M18 6 6 18" />
               <path d="m6 6 12 12" />
             </svg>
           </button>
         </div>
 
-        <div className="h-[340px] sm:h-[380px] select-none">
+        <div className="h-[320px] sm:h-[360px] select-none">
           <CircularCarousel
             items={items}
             initialIndex={CURRENCIES.indexOf(currency)}
@@ -76,7 +102,7 @@ export default function CurrencyModal({ open, currency, onSelect, onClose }: Cur
             draggable
             snap
             focusOnClick
-            fadeColor="#050505"
+            fadeColor="#1B1B1F"
             cornerRadius={14}
             onItemClick={(_, index) => {
               onSelect(CURRENCIES[index]);
@@ -85,10 +111,37 @@ export default function CurrencyModal({ open, currency, onSelect, onClose }: Cur
           />
         </div>
 
-        <div className="px-6 pb-6 flex items-center justify-between gap-3">
-          <p className="text-[11px] text-white/40">Arrastra para girar · toca una bandera para elegir</p>
-          <span className="text-[11px] font-semibold text-accent bg-accent/10 border border-accent/20 rounded-full px-2.5 py-1">
-            Actual: {currency}
+        {/* Direct accessible quick-select buttons as keyboard-friendly companion */}
+        <div className="px-6 pb-6 pt-2 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            {CURRENCIES.map((c) => {
+              const active = c === currency;
+              return (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => {
+                    onSelect(c);
+                    onClose();
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors focus-ring ${
+                    active
+                      ? "bg-accent/15 border-accent text-[#F5F5F5]"
+                      : "bg-[#121214] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
+                  }`}
+                >
+                  <img
+                    src={CURRENCY_FLAG_IMAGES[c]}
+                    alt=""
+                    className="w-4 h-3 rounded-[2px] object-cover"
+                  />
+                  <span>{c}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="text-[11px] text-[#71717A]">
+            Actual: <strong className="text-[#F5F5F5]">{currency}</strong>
           </span>
         </div>
       </div>

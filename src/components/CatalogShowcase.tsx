@@ -6,28 +6,23 @@ import {
   categories,
   products as staticProducts,
   type Category,
-  type Product,
 } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
-import { formatCurrency } from "@/lib/format";
-import { useCart } from "@/lib/cart";
-import ProductImage from "@/components/ProductImage";
-import LiquidGlassCard from "@/components/LiquidGlassCard";
+import ProductCard, { ProductCardSkeleton } from "@/components/ProductCard";
 
 type SortKey = "popular" | "price-asc" | "price-desc" | "name";
 
 export default function CatalogShowcase() {
-  const { products: mergedProducts } = useMergedProducts(staticProducts);
+  const { products: mergedProducts, loaded } = useMergedProducts(staticProducts);
   const currency = useCurrency();
-  const { addItem } = useCart();
 
   const [selectedCategory, setSelectedCategory] = useState<Category | "ALL">("ALL");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortKey>("popular");
   const [onlyOffers, setOnlyOffers] = useState(false);
-  const [limit, setLimit] = useState(12);
-  const [addedId, setAddedId] = useState<string | null>(null);
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [limit, setLimit] = useState(8);
 
   const filtered = useMemo(() => {
     let list = [...mergedProducts];
@@ -36,11 +31,16 @@ export default function CatalogShowcase() {
       list = list.filter((p) => p.category === selectedCategory);
     }
 
+    if (onlyInStock) {
+      list = list.filter((p) => p.inStock);
+    }
+
     if (onlyOffers) {
       list = list.filter(
         (p) =>
           p.originalPrices &&
-          Object.values(p.originalPrices).some((v) => typeof v === "number" && v > 0)
+          typeof p.originalPrices[currency] === "number" &&
+          p.originalPrices[currency]! > p.prices[currency]
       );
     }
 
@@ -72,78 +72,68 @@ export default function CatalogShowcase() {
     }
 
     return list;
-  }, [mergedProducts, selectedCategory, onlyOffers, search, sort, currency]);
+  }, [mergedProducts, selectedCategory, onlyInStock, onlyOffers, search, sort, currency]);
 
   const visible = filtered.slice(0, limit);
+  const hasActiveFilters =
+    selectedCategory !== "ALL" || search.trim() !== "" || onlyOffers || onlyInStock;
 
-  function handleQuickAdd(e: React.MouseEvent, product: Product) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!product.inStock) return;
-
-    addItem({
-      productId: product.id,
-      productName: product.name,
-      slug: product.slug,
-      price: product.prices[currency],
-      currency,
-      mode: "permanente",
-      image: product.gradient,
-      category: product.category,
-      notes: "",
-    });
-    setAddedId(product.id);
-    setTimeout(() => setAddedId(null), 1500);
+  function resetFilters() {
+    setSelectedCategory("ALL");
+    setSearch("");
+    setOnlyOffers(false);
+    setOnlyInStock(false);
+    setLimit(8);
   }
 
   return (
-    <section id="catalogo" className="py-12 sm:py-16 px-4 sm:px-6 relative">
+    <section id="catalogo" className="py-14 sm:py-20 px-4 sm:px-6 scroll-mt-24">
       <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+        {/* Section Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
           <div>
-            <span className="text-[10px] sm:text-xs font-semibold tracking-[0.22em] uppercase block mb-2 text-accent">
-              Catálogo Interactivo
-            </span>
-            <h2
-              className="text-3xl sm:text-4xl font-bold text-white"
-              style={{ fontFamily: "var(--font-cormorant)" }}
-            >
-              Explora todo el inventario
-            </h2>
+            <span className="section-eyebrow mb-2">Catálogo NeroStore</span>
+            <h2 className="section-title">Explora el inventario</h2>
           </div>
-          <div className="flex items-center gap-3 text-xs text-white/50">
-            <span>
-              Mostrando <strong className="text-white">{visible.length}</strong> de{" "}
-              <strong className="text-white">{filtered.length}</strong> artículos
+
+          <div className="flex items-center gap-4 text-xs text-[#A1A1AA]">
+            <span className="tabular-nums">
+              {loaded ? (
+                <>
+                  <strong className="text-[#F5F5F5]">{visible.length}</strong> de{" "}
+                  <strong className="text-[#F5F5F5]">{filtered.length}</strong> productos
+                </>
+              ) : (
+                "Sincronizando catálogo..."
+              )}
             </span>
             <Link
               href="/productos"
-              className="text-accent hover:text-accent-light font-semibold transition-colors"
+              className="text-accent hover:text-accent-light font-semibold transition-colors focus-ring rounded-sm"
             >
-              Vista completa →
+              Ver catálogo completo →
             </Link>
           </div>
         </div>
 
-        {/* Liquid Glass Control Bar */}
-        <div className="liquid-glass rounded-2xl p-3 sm:p-4 mb-6 space-y-3">
-          {/* Category Pills */}
+        {/* Unified Filter & Search Toolbar */}
+        <div className="surface-card p-3.5 sm:p-4 mb-8 space-y-3.5">
+          {/* Categories */}
           <div className="-mx-1 overflow-x-auto scrollbar-hide">
             <div className="flex items-center gap-1.5 px-1 min-w-max">
               <button
                 type="button"
                 onClick={() => {
                   setSelectedCategory("ALL");
-                  setLimit(12);
+                  setLimit(8);
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap focus-ring ${
                   selectedCategory === "ALL"
-                    ? "bg-accent text-white glow-red"
-                    : "bg-white/5 text-white/65 border border-white/10 hover:text-white hover:border-white/25"
+                    ? "bg-accent text-white shadow-accent-sm"
+                    : "bg-[#1B1B1F] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F5F5F5] hover:border-white/[0.18]"
                 }`}
               >
-                Todo ({mergedProducts.length})
+                Todos ({mergedProducts.length})
               </button>
               {categories.map((cat) => {
                 const active = selectedCategory === cat.slug;
@@ -153,63 +143,89 @@ export default function CatalogShowcase() {
                     type="button"
                     onClick={() => {
                       setSelectedCategory(cat.slug);
-                      setLimit(12);
+                      setLimit(8);
                     }}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap focus-ring ${
                       active
-                        ? "bg-accent text-white glow-red"
-                        : "bg-white/5 text-white/65 border border-white/10 hover:text-white hover:border-white/25"
+                        ? "bg-accent text-white shadow-accent-sm"
+                        : "bg-[#1B1B1F] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F5F5F5] hover:border-white/[0.18]"
                     }`}
                   >
-                    {cat.emoji} {cat.label}
+                    {cat.label}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Search + Filters */}
-          <div className="flex flex-col sm:flex-row gap-2.5">
+          {/* Search, Filter Toggles & Sort */}
+          <div className="flex flex-col md:flex-row gap-2.5">
             <div className="relative flex-1">
               <svg
-                className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                aria-hidden="true"
               >
                 <circle cx="11" cy="11" r="8" />
                 <path d="m21 21-4.3-4.3" />
               </svg>
               <input
-                type="text"
+                type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar fruta, gamepass o servicio..."
-                className="w-full bg-black/40 border border-white/10 focus:border-accent/60 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none transition-colors"
+                placeholder="Buscar por fruta, gamepass, rareza o servicio..."
+                aria-label="Buscar productos en el catálogo"
+                className="input-base pl-10 pr-9 py-2.5"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Limpiar búsqueda"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md text-[#71717A] hover:text-[#F5F5F5] flex items-center justify-center focus-ring"
+                >
+                  ×
+                </button>
+              )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOnlyInStock((v) => !v)}
+                aria-pressed={onlyInStock}
+                className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap focus-ring ${
+                  onlyInStock
+                    ? "bg-[#22C55E]/15 border-[#22C55E]/40 text-[#22C55E]"
+                    : "bg-[#1B1B1F] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
+                }`}
+              >
+                Disponibles
+              </button>
+
               <button
                 type="button"
                 onClick={() => setOnlyOffers((v) => !v)}
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-medium border transition-all whitespace-nowrap ${
+                aria-pressed={onlyOffers}
+                className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap focus-ring ${
                   onlyOffers
-                    ? "bg-amber-500/20 border-amber-400/50 text-amber-300"
-                    : "bg-black/40 border-white/10 text-white/65 hover:text-white hover:border-white/20"
+                    ? "bg-[#EAB308]/15 border-[#EAB308]/40 text-[#EAB308]"
+                    : "bg-[#1B1B1F] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
                 }`}
               >
-                🔥 Solo ofertas
+                En oferta
               </button>
 
               <select
                 value={sort}
                 onChange={(e) => setSort(e.target.value as SortKey)}
-                aria-label="Ordenar catálogo"
-                className="bg-black/50 border border-white/10 focus:border-accent/60 rounded-xl px-3 py-2.5 text-xs text-white/85 focus:outline-none"
+                aria-label="Ordenar productos"
+                className="select-base flex-1 sm:flex-none"
               >
                 <option value="popular">Más populares</option>
                 <option value="price-asc">Precio: menor a mayor</option>
@@ -220,150 +236,67 @@ export default function CatalogShowcase() {
           </div>
         </div>
 
-        {/* Product Grid */}
-        {visible.length === 0 ? (
-          <LiquidGlassCard className="rounded-3xl p-12 text-center">
-            <div className="text-4xl mb-3">🔍</div>
-            <p className="text-white/80 font-medium mb-1">
-              No encontramos artículos con ese filtro
+        {/* Grid / Loading / Empty State */}
+        {!loaded && visible.length === 0 ? (
+          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="surface-card p-12 text-center max-w-md mx-auto">
+            <div className="w-12 h-12 rounded-xl bg-[#1B1B1F] border border-white/[0.1] flex items-center justify-center mx-auto mb-4 text-[#A1A1AA]">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+            </div>
+            <h3 className="text-base font-bold text-[#F5F5F5] mb-1">
+              Sin resultados
+            </h3>
+            <p className="text-sm text-[#A1A1AA] mb-5">
+              No encontramos productos que coincidan con tus filtros actuales.
             </p>
-            <p className="text-white/45 text-xs mb-4">
-              Prueba limpiando la búsqueda o cambiando de categoría.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedCategory("ALL");
-                setSearch("");
-                setOnlyOffers(false);
-              }}
-              className="px-4 py-2 rounded-full bg-accent text-white text-xs font-semibold"
-            >
-              Restablecer filtros
-            </button>
-          </LiquidGlassCard>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="btn-primary px-5 py-2.5 text-xs"
+              >
+                Restablecer filtros
+              </button>
+            )}
+          </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {visible.map((product) => {
-              const price = product.prices[currency];
-              const originalPrice = product.originalPrices?.[currency];
-              const hasDiscount = !!originalPrice && originalPrice > price;
-              const discount = hasDiscount
-                ? Math.round(((originalPrice! - price) / originalPrice!) * 100)
-                : 0;
-              const hasPhysical =
-                !!product.physicalPrices &&
-                Object.values(product.physicalPrices).some(
-                  (v) => typeof v === "number" && v > 0
-                );
-              const rarityClass = `rarity-${product.rarity.toLowerCase()}`;
-              const isAdded = addedId === product.id;
-
-              return (
-                <Link
-                  key={product.id}
-                  href={`/productos/${product.slug}`}
-                  className={`block group ${!product.inStock ? "opacity-65" : ""}`}
-                >
-                  <LiquidGlassCard className="rounded-3xl overflow-hidden h-full flex flex-col">
-                    {/* Top Visual Stage (clean, never covered by text) */}
-                    <div className="relative aspect-[4/3] overflow-hidden">
-                      <ProductImage
-                        product={product}
-                        size="md"
-                        className="group-hover:scale-105 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15" />
-
-                      {/* Top Translucent Pills */}
-                      <div className="absolute top-3 left-3 right-3 z-10 flex items-start justify-between gap-2">
-                        <span className="text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/25 text-white">
-                          {product.rarity}
-                        </span>
-
-                        {hasDiscount ? (
-                          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-500 text-white shadow-md">
-                            -{discount}%
-                          </span>
-                        ) : (
-                          hasPhysical && (
-                            <span className="text-[9px] font-medium tracking-wider uppercase px-2 py-1 rounded-full bg-black/35 backdrop-blur-md border border-white/20 text-white/90">
-                              Perm · Físico
-                            </span>
-                          )
-                        )}
-                      </div>
-
-                      {!product.inStock && (
-                        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-20">
-                          <span className="text-white font-bold text-xs tracking-widest uppercase px-3.5 py-1.5 rounded-full border border-white/30 bg-black/40">
-                            Agotado
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Bottom Liquid Glass Details */}
-                    <div className="relative z-10 p-4 flex-1 flex flex-col justify-between border-t border-white/15 bg-white/[0.04]">
-                      <div>
-                        <h3 className="text-white text-base font-bold leading-tight line-clamp-1 mb-1">
-                          {product.name}
-                        </h3>
-                        <p className="text-white/65 text-xs line-clamp-2 mb-3.5 leading-relaxed">
-                          {product.shortDescription}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5 flex-wrap">
-                          <span className="text-white font-bold text-base tabular-nums">
-                            {formatCurrency(price, currency)}
-                          </span>
-                          {hasDiscount && (
-                            <span className="text-white/40 text-[11px] line-through tabular-nums">
-                              {formatCurrency(originalPrice!, currency)}
-                            </span>
-                          )}
-                        </div>
-
-                        {product.inStock && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleQuickAdd(e, product)}
-                            aria-label={`Agregar ${product.name} al carrito`}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shadow-md flex-shrink-0 ${
-                              isAdded
-                                ? "bg-emerald-500 text-white"
-                                : "bg-white text-neutral-900 hover:bg-white/90"
-                            }`}
-                          >
-                            {isAdded ? "✓ Listo" : "Agregar →"}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </LiquidGlassCard>
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-1 xs:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {visible.map((product, idx) => (
+              <ProductCard key={product.id} product={product} index={idx} />
+            ))}
           </div>
         )}
 
-        {/* Load more / Full catalog CTA */}
+        {/* Load more / Full catalog actions */}
         {filtered.length > visible.length && (
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => setLimit((n) => n + 12)}
-              className="liquid-glass-pill text-white hover:border-white/30 text-sm font-semibold px-6 py-2.5 rounded-full transition-all"
+              onClick={() => setLimit((n) => n + 8)}
+              className="btn-secondary"
             >
-              Cargar más ({filtered.length - visible.length} restantes)
+              Mostrar más ({filtered.length - visible.length} restantes)
             </button>
-            <Link
-              href="/productos"
-              className="bg-accent hover:bg-accent-light text-white text-sm font-semibold px-6 py-2.5 rounded-full transition-all glow-red"
-            >
-              Ir al catálogo completo →
+            <Link href="/productos" className="btn-primary">
+              Ver catálogo completo →
             </Link>
           </div>
         )}
