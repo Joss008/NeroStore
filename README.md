@@ -23,9 +23,11 @@ BLOX/
     └── /login, /dashboard, /pedidos, /productos
 ```
 
-## Datos compartidos (sin backend)
+## Datos compartidos
 
-Ambas apps viven en el mismo dominio y comparten `localStorage`:
+**Supabase es la fuente de verdad** (`orders`, `catalog_state`, `payment_methods` — ver `supabase/schema.sql`). Las API routes de cada app leen/escriben allí con la secret key (solo server, bypasea RLS).
+
+`localStorage` queda como **caché local** y `BroadcastChannel("blox-data-sync")` (`src/lib/sync.ts`) sincroniza al instante entre pestañas cuando ambas apps comparten origen:
 
 | Key                  | Quién escribe           | Quién lee                |
 | -------------------- | ----------------------- | ------------------------ |
@@ -35,7 +37,16 @@ Ambas apps viven en el mismo dominio y comparten `localStorage`:
 | `blox-user`          | Catálogo (login cliente)| Catálogo                 |
 | `blox-cart`          | Catálogo (carrito)      | Catálogo                 |
 
-**Sync en vivo:** `src/lib/sync.ts` usa `BroadcastChannel("blox-data-sync")` para emitir cambios entre pestañas/ventanas al instante, y el evento `storage` para sincronizar entre las dos apps.
+## Cómo ejecutar en desarrollo
+
+Desde la **raíz del repo** (levanta page + PWA + proxy en un mismo origen):
+
+```bash
+npm install
+npm run dev          # → http://localhost:4000 (catálogo) y http://localhost:4000/admin (PWA)
+```
+
+Abrir `localhost:3000` y `localhost:3001` por separado rompe el `localStorage` compartido (orígenes distintos). El proxy en :4000 es obligatorio para que page y PWA se vean como un mismo sitio.
 
 ## Deploy recomendado
 
@@ -49,8 +60,11 @@ Si se despliegan en dominios diferentes, los datos no se sincronizarán entre ap
 ## Comandos
 
 ```bash
-npm install
-npm run dev          # http://localhost:3000
+# Desarrollo (recomendado): desde la raíz del repo BLOX/
+npm run dev          # page + PWA + proxy → http://localhost:4000
+
+# Solo esta app (sin PWA ni proxy compartido)
+cd page_blox && npm run dev   # http://localhost:3000
 npm run build
 npm run start
 ```

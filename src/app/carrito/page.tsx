@@ -18,6 +18,33 @@ function methodHasDetails(m: PaymentMethod | null): boolean {
   return !!(m && (m.accountNumber || m.imageData || m.imageUrl));
 }
 
+const RECEIPT_MAX_DIMENSION = 1200;
+const RECEIPT_JPEG_QUALITY = 0.7;
+
+async function compressReceipt(dataUrl: string): Promise<string> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("No se pudo leer la imagen"));
+      el.src = dataUrl;
+    });
+    const scale = Math.min(1, RECEIPT_MAX_DIMENSION / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return dataUrl;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const out = canvas.toDataURL("image/jpeg", RECEIPT_JPEG_QUALITY);
+    return out.length < dataUrl.length ? out : dataUrl;
+  } catch {
+    return dataUrl;
+  }
+}
+
 function CheckoutSteps({ current }: { current: 1 | 2 | 3 }) {
   const steps = [
     { num: 1, label: "Carrito" },
@@ -156,12 +183,13 @@ export default function CarritoPage() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       const data = reader.result;
       if (typeof data === "string") {
-        setReceiptData(data);
+        const compressed = await compressReceipt(data);
+        setReceiptData(compressed);
         setPaymentError("");
-        submitOrder(data);
+        submitOrder(compressed);
       }
     };
     reader.readAsDataURL(file);

@@ -3,4 +3,5 @@ node_modules
 .env*.local
 .DS_Store
 *.tsbuildinfo
-next-env.d.tspayment-methods.json
+next-env.d.ts
+payment-methods.json

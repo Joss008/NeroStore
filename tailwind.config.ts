@@ -82,6 +82,18 @@ const config: Config = {
           "0%, 100%": { transform: "translate3d(0, 0, 0)" },
           "50%": { transform: "translate3d(0, -8px, 0)" },
         },
+        "hero-progress": {
+          "0%": { transform: "scaleX(0)" },
+          "100%": { transform: "scaleX(1)" },
+        },
+        "stage-in-right": {
+          "0%": { opacity: "0", transform: "translateX(30px) scale(0.94)" },
+          "100%": { opacity: "1", transform: "translateX(0) scale(1)" },
+        },
+        "stage-in-left": {
+          "0%": { opacity: "0", transform: "translateX(-30px) scale(0.94)" },
+          "100%": { opacity: "1", transform: "translateX(0) scale(1)" },
+        },
       },
       animation: {
         "fade-in-up": "fade-in-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
@@ -89,6 +101,11 @@ const config: Config = {
         "scale-in": "scale-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 2.2s linear infinite",
         "float-subtle": "float-subtle 6s ease-in-out infinite",
+        "hero-progress": "hero-progress 6s linear forwards",
+        "stage-in-right":
+          "stage-in-right 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
+        "stage-in-left":
+          "stage-in-left 0.45s cubic-bezier(0.22, 1, 0.36, 1) both",
       },
     },
   },

@@ -108,11 +108,7 @@ export async function createOrder(
     createdAt: new Date().toISOString(),
   };
 
-  const existing = readOrders();
-  const next = [order, ...existing];
-  writeOrders(next);
-  notifyOrdersChanged(next);
-
+  let persisted = false;
   for (const ep of API_ENDPOINTS) {
     try {
       const res = await fetch(ep, {
@@ -120,11 +116,23 @@ export async function createOrder(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(order),
       });
-      if (res.ok) break;
+      if (res.ok) {
+        persisted = true;
+        break;
+      }
     } catch {
       // probar siguiente
     }
   }
+
+  if (!persisted) {
+    throw new Error("No se pudo guardar el pedido en el servidor");
+  }
+
+  const existing = readOrders();
+  const next = [order, ...existing];
+  writeOrders(next);
+  notifyOrdersChanged(next);
 
   return order;
 }
