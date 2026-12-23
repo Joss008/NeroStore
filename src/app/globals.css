@@ -222,6 +222,19 @@ h3,
   animation-delay: calc(var(--stagger, 0) * 50ms);
 }
 
+@keyframes hero-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(1.5deg);
+  }
+}
+
+.animate-hero-float {
+  animation: hero-float 5.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

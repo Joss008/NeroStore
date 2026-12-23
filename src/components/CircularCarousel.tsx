@@ -36,6 +36,7 @@ export interface CircularCarouselProps {
   snap?: boolean;
   pauseOnHover?: boolean;
   focusOnClick?: boolean;
+  focusOnHover?: boolean;
   parallax?: number;
   stretch?: number;
   depthFade?: number;
@@ -274,6 +275,7 @@ const CircularCarousel = ({
   snap = true,
   pauseOnHover = true,
   focusOnClick = true,
+  focusOnHover = false,
   parallax = 0.3,
   stretch = 0.5,
   depthFade = 0.55,
@@ -882,6 +884,17 @@ const CircularCarousel = ({
     wakeRef.current();
   };
 
+  const handlePointerOver = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!focusOnHover || event.pointerType !== 'mouse') return;
+    if (stateRef.current.drag) return;
+    const card = (event.target as HTMLElement).closest?.('[data-cc-index]');
+    if (!card) return;
+    const index = Number(card.getAttribute('data-cc-index'));
+    if (!Number.isNaN(index) && index !== activeRef.current) {
+      focusIndex(index);
+    }
+  };
+
   const handlePointerLeave = (event: React.PointerEvent<HTMLDivElement>) => {
     const state = stateRef.current;
     if (event.pointerType === 'mouse') {
@@ -1003,6 +1016,7 @@ const CircularCarousel = ({
       onPointerUp={releasePointer}
       onPointerCancel={releasePointer}
       onPointerEnter={handlePointerEnter}
+      onPointerOver={handlePointerOver}
       onPointerLeave={handlePointerLeave}
       onClick={handleClick}
       onKeyDown={handleKeyDown}

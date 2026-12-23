@@ -186,76 +186,86 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
     });
   }
 
-  function handleEnter(id: string, el: HTMLElement, hoverScale: number) {
+  function handleEnter(id: string, targetEl: HTMLElement, hoverScale: number) {
     if (pinnedId && pinnedId !== id) return;
     setActiveId(id);
-    computeAnchor(id, el, hoverScale);
+    computeAnchor(id, targetEl, hoverScale);
   }
 
   function handleClick(
-    e: React.MouseEvent<HTMLElement>,
+    e: React.MouseEvent<HTMLButtonElement>,
     id: string,
     hoverScale: number
   ) {
-    e.preventDefault();
+    e.stopPropagation();
     if (pinnedId === id) {
       setPinnedId(null);
       setActiveId(null);
-      return;
+    } else {
+      setPinnedId(id);
+      setActiveId(id);
+      computeAnchor(id, e.currentTarget, hoverScale);
     }
-    setPinnedId(id);
-    setActiveId(id);
-    computeAnchor(id, e.currentTarget, hoverScale);
   }
 
-  function handleQuickAdd(
-    e: React.MouseEvent,
-    fruit: (typeof items)[number]
-  ) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!fruit.product || !fruit.product.inStock || fruit.price === undefined) return;
+  function handleQuickAdd(fruit: (typeof items)[number]) {
+    if (!fruit.product) return;
+    const price = fruit.product.prices[currency];
     addItem({
       productId: fruit.product.id,
       productName: fruit.product.name,
       slug: fruit.product.slug,
-      price: fruit.price,
+      price,
       currency,
       mode: "permanente",
       image: fruit.product.gradient,
       category: fruit.product.category,
       notes: "",
-      quantity: 1,
     });
     setAddedId(fruit.id);
-    setTimeout(() => setAddedId(null), 1600);
+    setTimeout(() => setAddedId(null), 1500);
   }
 
   return (
-    <section className="relative overflow-x-clip border-b border-white/[0.06]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-16 lg:py-20">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: Value Proposition & CTAs (untouched) */}
+    <section
+      aria-label="Presentación NeroStore"
+      className="relative overflow-hidden border-b border-white/[0.06]"
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(239,68,68,0.14),transparent_70%)]"
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20 lg:pt-20 lg:pb-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* Left Column: Copy, CTAs & Trust Strip */}
           <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] backdrop-blur-md border border-white/[0.14] text-xs font-medium text-[#A1A1AA]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22C55E]" />
-              <span>NeroStore · Tienda oficial de Blox Fruits</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#121214] border border-white/[0.1] text-xs font-medium text-[#A1A1AA]">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+              <span>Tienda verificada de Blox Fruits</span>
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight leading-[1.06] text-[#F5F5F5]">
-              Frutas míticas, gamepasses y servicios{" "}
-              <span className="text-accent">al instante.</span>
+            <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-[-0.03em] leading-[1.06] text-[#F5F5F5]">
+              Frutas míticas,{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#F87171] to-[#EF4444]">
+                Gamepasses
+              </span>{" "}
+              y farmeo al instante.
             </h1>
 
-            <p className="text-[#A1A1AA] text-sm sm:text-base lg:text-[17px] leading-relaxed max-w-xl mx-auto lg:mx-0">
-              Equipa tu cuenta en{" "}
-              <strong className="text-[#F5F5F5] font-semibold">NeroStore</strong> con
-              frutas permanentes o físicas, gamepasses oficiales y farmeo profesional.
-              Precios claros en tu moneda y atención directa en cada pedido.
+            <p className="text-base sm:text-lg text-[#A1A1AA] leading-relaxed max-w-xl mx-auto lg:mx-0">
+              Compra en modalidad{" "}
+              <strong className="text-[#F5F5F5] font-semibold">Permanente</strong> o{" "}
+              <strong className="text-[#F5F5F5] font-semibold">Físico</strong> con
+              precios en tu moneda local, seguimiento en vivo y entrega coordinada por
+              WhatsApp.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center lg:justify-start gap-3 pt-1">
-              <a href="#catalogo" className="btn-primary px-7 py-3.5 text-sm sm:text-[15px]">
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+              <a
+                href="#catalogo"
+                className="btn-primary px-7 py-3.5 text-sm sm:text-[15px]"
+              >
                 <span>Explorar catálogo</span>
                 <svg
                   width="16"
@@ -307,7 +317,7 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
             </div>
           </div>
 
-          {/* Right Column: Exact Orbital Fruit Composition (Reference Image 2) */}
+          {/* Right Column: Orbital Fruit Composition */}
           <div
             className="lg:col-span-6 hidden lg:flex justify-center items-center lg:pr-16 xl:pr-20"
             onMouseLeave={() => {
@@ -424,27 +434,27 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
                 {activeFruit && (
                   <div className="surface-card p-4 pointer-events-auto">
                     <span
-                      className={`inline-block text-[9px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded border ${activeFruit.badgeClass} mb-1.5`}
+                      className={`inline-block text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border mb-2 ${activeFruit.badgeClass}`}
                     >
                       {activeFruit.rarity}
                     </span>
-                    <h2 className="text-lg font-bold text-[#F5F5F5] leading-tight">
+                    <h3 className="text-sm font-bold text-[#F5F5F5] leading-tight">
                       {activeFruit.name}
-                    </h2>
-                    <p className="text-xs text-[#A1A1AA] leading-relaxed mt-1 line-clamp-3">
+                    </h3>
+                    <p className="text-[11px] text-[#A1A1AA] mt-1 leading-relaxed line-clamp-3">
                       {activeFruit.tagline}
                     </p>
                     <Link
                       href={activeFruit.href}
-                      className="inline-block text-[11px] font-semibold text-accent hover:text-accent-light mt-2.5"
+                      className="mt-3 inline-flex items-center gap-1 text-[11px] font-semibold text-accent hover:text-accent-light transition-colors focus-ring rounded-sm"
                     >
-                      Ver ficha →
+                      Ver ficha <span aria-hidden="true">→</span>
                     </Link>
                   </div>
                 )}
               </div>
 
-              {/* RIGHT FLANKING CARD: Price + Action */}
+              {/* RIGHT FLANKING CARD: Price */}
               <div
                 style={
                   cardAnchor
@@ -461,46 +471,36 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
                 }`}
               >
                 {activeFruit && (
-                  <div className="surface-card p-4 pointer-events-auto space-y-2.5">
-                    <div>
-                      <span className="block text-[9px] tracking-[0.16em] uppercase text-[#A1A1AA] mb-1">
-                        Precio · {currency}
+                  <div className="surface-card p-4 pointer-events-auto">
+                    <span className="block text-[9px] font-semibold uppercase tracking-widest text-[#A1A1AA] mb-1">
+                      Precio · {currency}
+                    </span>
+                    <div className="flex items-baseline gap-1.5 flex-wrap">
+                      <span className="text-xl font-black text-[#F5F5F5] tabular-nums">
+                        {typeof activeFruit.price === "number"
+                          ? formatCurrency(activeFruit.price, currency)
+                          : "—"}
                       </span>
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-bold text-[#F5F5F5] tabular-nums">
-                          {activeFruit.price !== undefined
-                            ? formatCurrency(activeFruit.price, currency)
-                            : "Consultar"}
-                        </span>
-                        {activeFruit.originalPrice &&
-                          activeFruit.price !== undefined &&
-                          activeFruit.originalPrice > activeFruit.price && (
-                            <span className="text-[11px] text-[#71717A] line-through tabular-nums">
-                              {formatCurrency(activeFruit.originalPrice, currency)}
-                            </span>
-                          )}
-                      </div>
+                      {typeof activeFruit.originalPrice === "number" &&
+                        typeof activeFruit.price === "number" &&
+                        activeFruit.originalPrice > activeFruit.price && (
+                          <span className="text-[11px] text-[#71717A] line-through tabular-nums">
+                            {formatCurrency(activeFruit.originalPrice, currency)}
+                          </span>
+                        )}
                     </div>
-
-                    {activeFruit.product && activeFruit.product.inStock ? (
+                    {activeFruit.product && (
                       <button
                         type="button"
-                        onClick={(e) => handleQuickAdd(e, activeFruit)}
-                        className={`w-full py-1.5 px-3 rounded-lg text-xs font-semibold transition-all ${
+                        onClick={() => handleQuickAdd(activeFruit)}
+                        className={`mt-3 w-full py-2 px-2.5 rounded-lg text-[11px] font-semibold transition-all duration-200 focus-ring ${
                           addedId === activeFruit.id
                             ? "bg-[#22C55E] text-[#080808]"
-                            : "bg-accent hover:bg-accent-light text-white"
+                            : "bg-accent hover:bg-accent-hover text-white"
                         }`}
                       >
                         {addedId === activeFruit.id ? "✓ Agregado" : "+ Agregar"}
                       </button>
-                    ) : (
-                      <Link
-                        href={activeFruit.href}
-                        className="block w-full text-center py-1.5 px-3 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition-all"
-                      >
-                        Ver →
-                      </Link>
                     )}
                   </div>
                 )}

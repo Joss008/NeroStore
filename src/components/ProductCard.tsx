@@ -89,13 +89,24 @@ export default function ProductCard({ product, index }: ProductCardProps) {
       <article
         ref={cardRef}
         onPointerMove={handlePointerMove}
-        className={`group surface-card surface-card-interactive overflow-hidden flex flex-col transition-all duration-500 ease-out hover:-translate-y-1 hover:border-white/[0.28] hover:shadow-card-hover ${
+        className={`group relative surface-card surface-card-interactive overflow-hidden flex flex-col transition-all duration-500 ease-out hover:-translate-y-1.5 hover:border-white/[0.28] hover:shadow-card-hover ${
           inView ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
         } ${!product.inStock ? "opacity-75" : ""}`}
         style={{ transitionDelay: inView ? staggerDelay : "0ms" }}
       >
+        {/* Subtle rarity-tinted backdrop inspired by Video 2 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-35 group-hover:opacity-55 transition-opacity duration-500"
+          style={{ background: product.gradient }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/20 via-[#121214]/75 to-[#0E0E11]/95"
+        />
+
         {/* Visual link to product detail (no nested interactive controls inside Link) */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0E0E11]">
+        <div className="relative z-10 aspect-[4/3] w-full overflow-hidden">
           <Link
             href={detailHref}
             className="block w-full h-full focus-ring"
@@ -104,11 +115,11 @@ export default function ProductCard({ product, index }: ProductCardProps) {
             <ProductImage
               product={product}
               size="md"
-              className="transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+              className="transition-transform duration-500 ease-out group-hover:scale-[1.07]"
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-[#121214]/75 via-transparent to-black/25 pointer-events-none"
+              className="absolute inset-0 bg-gradient-to-t from-[#121214]/85 via-transparent to-black/25 pointer-events-none"
             />
           </Link>
 
@@ -199,11 +210,11 @@ export default function ProductCard({ product, index }: ProductCardProps) {
             </p>
           </div>
 
-          {/* Price + Dedicated Add to Cart Button */}
-          <div className="pt-3 border-t border-white/[0.08] flex items-end justify-between gap-2">
+          {/* Price + Circular Add to Cart Button (Video 2 style) */}
+          <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className="text-base sm:text-lg font-bold text-[#F5F5F5] tabular-nums">
+                <span className="text-lg sm:text-xl font-black text-[#F5F5F5] tabular-nums tracking-tight">
                   {formatCurrency(price, currency)}
                 </span>
                 {hasDiscount && (
@@ -228,49 +239,44 @@ export default function ProductCard({ product, index }: ProductCardProps) {
                   ? `Agregar ${product.name} al carrito`
                   : `${product.name} agotado`
               }
-              className={`shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 active:scale-[0.97] focus-ring ${
+              title={product.inStock ? "Agregar al carrito" : "Agotado"}
+              className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200 active:scale-95 focus-ring ${
                 !product.inStock
                   ? "bg-white/[0.04] text-[#71717A] border border-white/[0.08] cursor-not-allowed"
                   : added
-                    ? "bg-[#22C55E] text-[#080808] shadow-sm"
-                    : "bg-white/[0.08] text-[#F5F5F5] border border-white/[0.16] hover:bg-accent hover:border-accent hover:text-white"
+                    ? "bg-[#22C55E] text-[#080808] shadow-md scale-105"
+                    : "bg-white text-[#080808] hover:bg-accent hover:text-white shadow-md"
               }`}
             >
               {added ? (
-                <>
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                  <span>Agregado</span>
-                </>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
               ) : (
-                <>
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5" y1="12" x2="19" y2="12" />
-                  </svg>
-                  <span className="hidden xs:inline">Agregar</span>
-                </>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
               )}
             </button>
           </div>

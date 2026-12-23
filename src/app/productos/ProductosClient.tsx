@@ -5,6 +5,10 @@ import Link from "next/link";
 import type { Product, Category } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
+import ProductLineup, {
+  CatalogViewSwitcher,
+  type CatalogViewMode,
+} from "@/components/ProductLineup";
 import ProductsList from "./ProductsList";
 
 type SortOption = "popular" | "precio-asc" | "precio-desc" | "nombre";
@@ -28,6 +32,7 @@ export default function ProductosClient({
   const [sort, setSort] = useState<SortOption>("popular");
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [onlyOffers, setOnlyOffers] = useState(false);
+  const [viewMode, setViewMode] = useState<CatalogViewMode>("fila");
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -80,6 +85,7 @@ export default function ProductosClient({
   }, [products, categoria, onlyInStock, onlyOffers, search, sort, currency]);
 
   const currentCategory = categories.find((c) => c.slug === categoria);
+  const hasActiveFilters = Boolean(search.trim() || onlyInStock || onlyOffers);
 
   function handleResetFilters() {
     setSearch("");
@@ -89,102 +95,104 @@ export default function ProductosClient({
   }
 
   return (
-    <div className="min-h-screen">
-      {/* Page Header */}
-      <section className="relative py-10 sm:py-14 px-4 sm:px-6 border-b border-white/[0.06]">
-        <div className="max-w-6xl mx-auto">
-          <nav
-            aria-label="Ruta de navegación"
-            className="flex items-center gap-2 text-xs text-[#71717A] mb-4"
-          >
-            <Link href="/" className="hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm">
-              Inicio
-            </Link>
-            <span aria-hidden="true">/</span>
-            <Link
-              href="/productos"
-              className="hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm"
+    <div className="min-h-[calc(100svh-4.5rem)] flex flex-col justify-start py-5 sm:py-7 px-3 sm:px-6 lg:px-8">
+      <div className="w-full max-w-[1380px] mx-auto space-y-4 sm:space-y-5">
+        {/* Compact Editorial Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex items-center gap-3">
+            <nav
+              aria-label="Ruta de navegación"
+              className="flex items-center gap-1.5 text-xs text-[#71717A]"
             >
-              Catálogo
-            </Link>
-            {currentCategory && (
-              <>
-                <span aria-hidden="true">/</span>
-                <span className="text-[#F5F5F5]">{currentCategory.label}</span>
-              </>
-            )}
-          </nav>
-
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div>
-              <span className="section-eyebrow mb-2">
-                {currentCategory ? currentCategory.label : "NeroStore"}
-              </span>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#F5F5F5] tracking-tight">
-                {currentCategory?.label || (categoria ? categoria : "Catálogo completo")}
-              </h1>
-              <p className="text-[#A1A1AA] max-w-xl text-sm sm:text-base mt-2">
-                {currentCategory?.description ||
-                  "Explora todas las frutas de Blox Fruits, gamepasses oficiales y servicios de farmeo disponibles en NeroStore."}
-              </p>
-            </div>
-
-            <div className="text-xs sm:text-sm text-[#A1A1AA] tabular-nums shrink-0">
-              {loaded ? (
-                <span>
-                  <strong className="text-[#F5F5F5]">{filtered.length}</strong>{" "}
-                  {filtered.length === 1 ? "producto" : "productos"}
-                </span>
-              ) : (
-                "Cargando inventario..."
+              <Link
+                href="/"
+                className="hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm"
+              >
+                Inicio
+              </Link>
+              <span aria-hidden="true">/</span>
+              <Link
+                href="/productos"
+                className={
+                  currentCategory
+                    ? "hover:text-[#F5F5F5] transition-colors focus-ring rounded-sm"
+                    : "text-[#F5F5F5] font-semibold"
+                }
+              >
+                Catálogo
+              </Link>
+              {currentCategory && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="text-[#F5F5F5] font-semibold">
+                    {currentCategory.label}
+                  </span>
+                </>
               )}
-            </div>
-          </div>
-        </div>
-      </section>
+            </nav>
 
-      {/* Catalog Controls & Grid */}
-      <section className="py-8 sm:py-10 px-4 sm:px-6">
-        <div className="max-w-6xl mx-auto">
-          <div className="surface-card p-3.5 sm:p-4 mb-8 space-y-3.5">
-            {/* Categories */}
-            <div className="-mx-1 overflow-x-auto scrollbar-hide">
-              <div className="flex gap-1.5 px-1 min-w-max">
+            <span className="hidden sm:inline-block w-1 h-1 rounded-full bg-white/20" />
+
+            <span className="hidden sm:inline text-xs text-[#A1A1AA] tabular-nums">
+              {loaded ? (
+                <>
+                  <strong className="text-[#F5F5F5]">{filtered.length}</strong>{" "}
+                  {filtered.length === 1 ? "artículo" : "artículos"}
+                </>
+              ) : (
+                "Sincronizando..."
+              )}
+            </span>
+          </div>
+
+          <CatalogViewSwitcher mode={viewMode} onChange={setViewMode} />
+        </div>
+
+        {/* New Minimal Floating Filter Dock */}
+        <div className="rounded-2xl bg-[#0D0D11]/85 backdrop-blur-2xl border border-white/[0.08] p-2.5 sm:p-3 shadow-[0_12px_40px_rgba(0,0,0,0.45)] space-y-2.5">
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
+            {/* Category Pills (Horizontal Scroll) */}
+            <div className="flex-1 overflow-x-auto scrollbar-hide">
+              <div className="flex items-center gap-1.5 min-w-max">
                 <Link
                   href="/productos"
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap focus-ring ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap focus-ring ${
                     !categoria
-                      ? "bg-accent text-white shadow-accent-sm"
-                      : "bg-[#1B1B1F] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F5F5F5] hover:border-white/[0.18]"
+                      ? "bg-[#F5F5F5] text-[#080808] shadow-sm"
+                      : "bg-white/[0.04] text-[#A1A1AA] border border-white/[0.07] hover:text-[#F5F5F5] hover:bg-white/[0.08]"
                   }`}
                 >
                   Todos
                 </Link>
-                {categories.map((cat) => (
-                  <Link
-                    key={cat.slug}
-                    href={`/productos?categoria=${encodeURIComponent(cat.slug)}`}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap focus-ring ${
-                      categoria === cat.slug
-                        ? "bg-accent text-white shadow-accent-sm"
-                        : "bg-[#1B1B1F] text-[#A1A1AA] border border-white/[0.08] hover:text-[#F5F5F5] hover:border-white/[0.18]"
-                    }`}
-                  >
-                    {cat.label}
-                  </Link>
-                ))}
+                {categories.map((cat) => {
+                  const active = categoria === cat.slug;
+                  return (
+                    <Link
+                      key={cat.slug}
+                      href={`/productos?categoria=${encodeURIComponent(cat.slug)}`}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap focus-ring ${
+                        active
+                          ? "bg-[#F5F5F5] text-[#080808] shadow-sm"
+                          : "bg-white/[0.04] text-[#A1A1AA] border border-white/[0.07] hover:text-[#F5F5F5] hover:bg-white/[0.08]"
+                      }`}
+                    >
+                      {cat.label}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Search + Filters + Sort */}
-            <div className="flex flex-col md:flex-row gap-2.5">
-              <div className="relative flex-1">
+            {/* Right Controls: Search + Quick Toggles + Sort */}
+            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 lg:shrink-0">
+              {/* Minimal Search Pill */}
+              <div className="relative flex-1 sm:w-56 lg:w-60">
                 <svg
-                  className="w-4 h-4 text-[#71717A] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-3.5 h-3.5 text-[#71717A] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
@@ -196,73 +204,110 @@ export default function ProductosClient({
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar productos, rarezas o categorías..."
+                  placeholder="Buscar fruta o ítem..."
                   aria-label="Buscar productos"
-                  className="input-base pl-10 pr-9 py-2.5"
+                  className="w-full rounded-full bg-white/[0.05] border border-white/[0.09] pl-8 pr-7 py-1.5 text-xs text-[#F5F5F5] placeholder:text-[#71717A] focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors"
                 />
                 {search && (
                   <button
                     type="button"
                     onClick={() => setSearch("")}
                     aria-label="Limpiar búsqueda"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md text-[#71717A] hover:text-[#F5F5F5] flex items-center justify-center focus-ring"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full text-[#71717A] hover:text-[#F5F5F5] flex items-center justify-center focus-ring"
                   >
                     ×
                   </button>
                 )}
               </div>
 
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+              {/* Filter Chips */}
+              <button
+                type="button"
+                onClick={() => setOnlyInStock((v) => !v)}
+                aria-pressed={onlyInStock}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap focus-ring ${
+                  onlyInStock
+                    ? "bg-[#22C55E]/15 border-[#22C55E]/50 text-[#22C55E]"
+                    : "bg-white/[0.04] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    onlyInStock ? "bg-[#22C55E]" : "bg-[#71717A]"
+                  }`}
+                />
+                En stock
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setOnlyOffers((v) => !v)}
+                aria-pressed={onlyOffers}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all whitespace-nowrap focus-ring ${
+                  onlyOffers
+                    ? "bg-[#EAB308]/15 border-[#EAB308]/50 text-[#EAB308]"
+                    : "bg-white/[0.04] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    onlyOffers ? "bg-[#EAB308]" : "bg-[#71717A]"
+                  }`}
+                />
+                Ofertas
+              </button>
+
+              <select
+                value={sort}
+                onChange={(e) => setSort(e.target.value as SortOption)}
+                aria-label="Ordenar productos"
+                className="rounded-full bg-white/[0.05] border border-white/[0.09] px-3 py-1.5 text-xs font-semibold text-[#F5F5F5] focus:outline-none focus:border-white/30 cursor-pointer"
+              >
+                <option value="popular" className="bg-[#121216]">
+                  Populares
+                </option>
+                <option value="precio-asc" className="bg-[#121216]">
+                  Menor precio
+                </option>
+                <option value="precio-desc" className="bg-[#121216]">
+                  Mayor precio
+                </option>
+                <option value="nombre" className="bg-[#121216]">
+                  A - Z
+                </option>
+              </select>
+
+              {hasActiveFilters && (
                 <button
                   type="button"
-                  onClick={() => setOnlyInStock((v) => !v)}
-                  aria-pressed={onlyInStock}
-                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap focus-ring ${
-                    onlyInStock
-                      ? "bg-[#22C55E]/15 border-[#22C55E]/40 text-[#22C55E]"
-                      : "bg-[#1B1B1F] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
-                  }`}
+                  onClick={handleResetFilters}
+                  className="px-2.5 py-1.5 rounded-full text-[11px] font-semibold text-accent hover:text-accent-light transition-colors whitespace-nowrap focus-ring"
                 >
-                  Disponibles
+                  Limpiar
                 </button>
-
-                <button
-                  type="button"
-                  onClick={() => setOnlyOffers((v) => !v)}
-                  aria-pressed={onlyOffers}
-                  className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition-colors whitespace-nowrap focus-ring ${
-                    onlyOffers
-                      ? "bg-[#EAB308]/15 border-[#EAB308]/40 text-[#EAB308]"
-                      : "bg-[#1B1B1F] border-white/[0.08] text-[#A1A1AA] hover:text-[#F5F5F5]"
-                  }`}
-                >
-                  En oferta
-                </button>
-
-                <select
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as SortOption)}
-                  aria-label="Ordenar productos"
-                  className="select-base flex-1 sm:flex-none"
-                >
-                  <option value="popular">Más populares</option>
-                  <option value="precio-asc">Menor precio</option>
-                  <option value="precio-desc">Mayor precio</option>
-                  <option value="nombre">Nombre: A - Z</option>
-                </select>
-              </div>
+              )}
             </div>
           </div>
-
-          <ProductsList
-            products={filtered}
-            loading={!loaded}
-            onResetFilters={
-              search || onlyInStock || onlyOffers ? handleResetFilters : undefined
-            }
-          />
         </div>
-      </section>
+
+        {/* Sole Main Catalog Showcase Stage */}
+        <section id="catalogo-grid" aria-label="Catálogo interactivo NeroStore">
+          {viewMode !== "tarjetas" && (loaded || filtered.length > 0) ? (
+            <ProductLineup
+              products={filtered}
+              viewMode={viewMode}
+              fullscreen
+              onResetFilters={hasActiveFilters ? handleResetFilters : undefined}
+            />
+          ) : (
+            <ProductsList
+              products={filtered}
+              loading={!loaded}
+              onResetFilters={hasActiveFilters ? handleResetFilters : undefined}
+            />
+          )}
+        </section>
+      </div>
     </div>
   );
 }

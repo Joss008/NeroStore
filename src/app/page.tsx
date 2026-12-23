@@ -194,8 +194,16 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-              <div className="surface-card p-5 sm:p-6 space-y-2.5">
-                <span className="text-xs font-mono font-bold text-accent">01</span>
+              <div className="relative overflow-hidden surface-card p-6 space-y-3 transition-transform duration-300 hover:-translate-y-1">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-4 text-4xl font-black font-mono text-white/[0.06] select-none"
+                >
+                  01
+                </span>
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-accent/15 border border-accent/30 text-xs font-mono font-bold text-accent">
+                  01
+                </span>
                 <h4 className="text-base font-bold text-[#F5F5F5]">
                   Elige producto y modalidad
                 </h4>
@@ -205,8 +213,16 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className="surface-card p-5 sm:p-6 space-y-2.5">
-                <span className="text-xs font-mono font-bold text-accent">02</span>
+              <div className="relative overflow-hidden surface-card p-6 space-y-3 transition-transform duration-300 hover:-translate-y-1">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-4 text-4xl font-black font-mono text-white/[0.06] select-none"
+                >
+                  02
+                </span>
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-accent/15 border border-accent/30 text-xs font-mono font-bold text-accent">
+                  02
+                </span>
                 <h4 className="text-base font-bold text-[#F5F5F5]">
                   Realiza el pago y sube captura
                 </h4>
@@ -215,8 +231,16 @@ export default function Home() {
                 </p>
               </div>
 
-              <div className="surface-card p-5 sm:p-6 space-y-2.5">
-                <span className="text-xs font-mono font-bold text-accent">03</span>
+              <div className="relative overflow-hidden surface-card p-6 space-y-3 transition-transform duration-300 hover:-translate-y-1">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3 right-4 text-4xl font-black font-mono text-white/[0.06] select-none"
+                >
+                  03
+                </span>
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-accent/15 border border-accent/30 text-xs font-mono font-bold text-accent">
+                  03
+                </span>
                 <h4 className="text-base font-bold text-[#F5F5F5]">
                   Entrega verificada en juego
                 </h4>
