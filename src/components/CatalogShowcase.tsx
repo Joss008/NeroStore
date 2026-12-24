@@ -132,8 +132,8 @@ export default function CatalogShowcase() {
           </div>
         </div>
 
-        {/* Unified Floating Filter Dock */}
-        <div className="rounded-2xl bg-[#0B0B0F]/55 backdrop-blur-xl border border-white/[0.09] p-2.5 sm:p-3 mb-6 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+        {/* Unified Floating Filter Dock (Liquid Glass) */}
+        <div className="rounded-3xl liquid-glass p-2.5 sm:p-3 mb-6">
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             {/* Categories */}
             <div className="flex-1 overflow-x-auto scrollbar-hide">
