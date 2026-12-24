@@ -446,18 +446,8 @@ export default function ProductLineup({
 
     return (
       <>
-        <div className="relative rounded-3xl surface-card overflow-hidden px-4 sm:px-8 py-10 sm:py-12">
-          {/* Subtle ambient showroom lighting */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(ellipse 75% 55% at 50% 0%, rgba(239,68,68,0.09), transparent 70%)",
-            }}
-          />
-
-          <div className="relative z-10 flex items-center justify-between gap-3 mb-8 pb-4 border-b border-white/[0.06]">
+        <div className="relative py-4 sm:py-6">
+          <div className="relative z-10 flex items-center justify-between gap-3 mb-8 pb-3 border-b border-white/[0.08]">
             <p className="text-xs text-[#A1A1AA]">
               Haz clic en cualquier artículo de la fila para inspeccionarlo en el pedestal.
             </p>
@@ -716,30 +706,20 @@ export default function ProductLineup({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
-        className={`relative overflow-hidden select-none ${
-          fullscreen
-            ? "rounded-[28px] bg-[#09090C]/90 border border-white/[0.08] shadow-[0_30px_90px_rgba(0,0,0,0.75)]"
-            : "rounded-3xl surface-card"
-        } ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`relative select-none ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
         style={{ touchAction: "pan-y" }}
       >
-        {/* Dynamic Studio Backdrop Spotlight */}
+        {/* Subtle Ambient Spotlight (blends seamlessly with GhostFibers) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 transition-all duration-700"
+          className="pointer-events-none absolute -inset-x-6 -inset-y-4 transition-all duration-700"
           style={{
-            background: `radial-gradient(ellipse 75% 60% at 50% 48%, ${activeAccent}33 0%, rgba(18,18,22,0.75) 58%, rgba(9,9,12,0.98) 100%)`,
+            background: `radial-gradient(ellipse 56% 52% at 50% 46%, ${activeAccent}24 0%, rgba(239, 68, 68, 0.04) 46%, transparent 72%)`,
           }}
         />
 
-        {/* Subtle Perspective Runway Floor Horizon Line */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-[63%] h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
-        />
-
         {/* Top Bar: Active Badges & Position Counter */}
-        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-5 sm:px-8 pt-5 sm:pt-7">
+        <div className="relative z-20 flex flex-wrap items-center justify-between gap-3 px-1 sm:px-2 pt-2">
           <div className="flex items-center gap-2">
             <span
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.18em] border backdrop-blur-md transition-colors duration-500"
@@ -756,7 +736,7 @@ export default function ProductLineup({
               {activeProduct.rarity}
             </span>
 
-            <span className="text-[11px] font-medium text-white/55 hidden xs:inline">
+            <span className="text-[11px] font-medium text-white/60 hidden xs:inline">
               {activeProduct.category}
             </span>
 
@@ -767,11 +747,11 @@ export default function ProductLineup({
             )}
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-white/55">
+          <div className="flex items-center gap-3 text-xs text-white/60">
             <span className="hidden sm:inline text-[11px]">
               Arrastra la fila o haz clic en un producto
             </span>
-            <span className="font-mono font-bold text-white/80 tabular-nums px-2.5 py-1 rounded-lg bg-white/[0.05] border border-white/[0.08]">
+            <span className="font-mono font-bold text-white/85 tabular-nums px-2.5 py-1 rounded-lg bg-black/40 backdrop-blur-md border border-white/[0.09]">
               {String(safeIndex + 1).padStart(2, "0")} /{" "}
               {String(products.length).padStart(2, "0")}
             </span>
@@ -785,8 +765,20 @@ export default function ProductLineup({
               ? "h-[360px] sm:h-[440px] lg:h-[500px]"
               : "h-[320px] sm:h-[390px] lg:h-[430px]"
           }`}
+          style={{
+            maskImage:
+              "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, black 7%, black 93%, transparent 100%)",
+          }}
         >
-          {/* GIANT BOLD BACKGROUND TYPOGRAPHY (Video 0:14 - 0:21 "CARDINAL / PARAKEET / JACKDAW") */}
+          {/* Subtle Perspective Runway Floor Horizon Line */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[63%] h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
+          />
+
+          {/* GIANT BOLD BACKGROUND TYPOGRAPHY */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-2 top-[38%] -translate-y-1/2 flex items-center justify-center overflow-hidden"
@@ -799,10 +791,10 @@ export default function ProductLineup({
                   : "text-[21vw] sm:text-[16vw] lg:text-[11.5vw]"
               }`}
               style={{
-                backgroundImage: `linear-gradient(180deg, ${activeAccent} 0%, ${activeAccent}AA 55%, rgba(9,9,12,0.08) 100%)`,
+                backgroundImage: `linear-gradient(180deg, ${activeAccent}D9 0%, ${activeAccent}55 58%, transparent 100%)`,
                 WebkitBackgroundClip: "text",
                 WebkitTextFillColor: "transparent",
-                opacity: 0.88,
+                opacity: 0.72,
               }}
             >
               {activeProduct.name}
@@ -971,8 +963,8 @@ export default function ProductLineup({
           )}
         </div>
 
-        {/* BOTTOM HUD: Price + Wave Ruler Scrubber (Left) & Modality + Bag Actions (Right) */}
-        <div className="relative z-20 px-5 sm:px-8 pb-6 sm:pb-8 pt-3 border-t border-white/[0.07] bg-black/35 backdrop-blur-xl">
+        {/* BOTTOM HUD: Floating Glass Control Bar */}
+        <div className="relative z-20 mt-2 rounded-2xl bg-[#0B0B0F]/55 backdrop-blur-xl border border-white/[0.09] px-4 sm:px-6 py-4 shadow-[0_16px_48px_rgba(0,0,0,0.45)]">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
             {/* Left: Price, Description & Ruler Tick Scrubber (Video 0:15 - 0:20) */}
             <div className="space-y-3 text-center lg:text-left">

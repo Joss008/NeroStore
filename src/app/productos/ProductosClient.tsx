@@ -148,8 +148,8 @@ export default function ProductosClient({
           <CatalogViewSwitcher mode={viewMode} onChange={setViewMode} />
         </div>
 
-        {/* New Minimal Floating Filter Dock */}
-        <div className="rounded-2xl bg-[#0D0D11]/85 backdrop-blur-2xl border border-white/[0.08] p-2.5 sm:p-3 shadow-[0_12px_40px_rgba(0,0,0,0.45)] space-y-2.5">
+        {/* Minimal Floating Filter Dock */}
+        <div className="rounded-2xl bg-[#0B0B0F]/55 backdrop-blur-xl border border-white/[0.09] p-2.5 sm:p-3 shadow-[0_12px_40px_rgba(0,0,0,0.4)] space-y-2.5">
           <div className="flex flex-col lg:flex-row lg:items-center gap-2.5">
             {/* Category Pills (Horizontal Scroll) */}
             <div className="flex-1 overflow-x-auto scrollbar-hide">
