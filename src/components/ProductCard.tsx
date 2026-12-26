@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/lib/cart";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
-import type { Product } from "@/lib/products";
+import { resolveProductPricing, type Product } from "@/lib/products";
 import ProductImage from "@/components/ProductImage";
 import QuickViewModal from "@/components/QuickViewModal";
 
@@ -52,15 +52,16 @@ export default function ProductCard({ product, index }: ProductCardProps) {
     el.style.setProperty("--gy", `${y.toFixed(1)}%`);
   }
 
-  const price = product.prices[currency];
+  const pricing = resolveProductPricing(product, currency);
+  const price = pricing.defaultPrice;
   const originalPrice = product.originalPrices?.[currency];
   const hasDiscount = typeof originalPrice === "number" && originalPrice > price;
   const discount = hasDiscount
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
 
-  const physicalPrice = product.physicalPrices?.[currency];
-  const hasPhysical = typeof physicalPrice === "number" && physicalPrice > 0;
+  const hasSecondaryPermanent =
+    pricing.isFruit && pricing.hasPermanent && typeof pricing.permanentPrice === "number";
   const rarityClass = `rarity-${product.rarity.toLowerCase()}`;
   const detailHref = `/productos/${product.slug}`;
 
@@ -72,7 +73,7 @@ export default function ProductCard({ product, index }: ProductCardProps) {
       slug: product.slug,
       price,
       currency,
-      mode: "permanente",
+      mode: pricing.defaultMode,
       image: product.gradient,
       category: product.category,
       notes: "",
@@ -189,9 +190,9 @@ export default function ProductCard({ product, index }: ProductCardProps) {
                 {product.inStock ? "Disponible" : "Sin stock"}
               </span>
 
-              {hasPhysical && (
+              {hasSecondaryPermanent && (
                 <span className="text-[10px] text-[#A1A1AA] font-medium">
-                  Perm. · Físico
+                  Físico · Perm.
                 </span>
               )}
             </div>
@@ -223,9 +224,9 @@ export default function ProductCard({ product, index }: ProductCardProps) {
                   </span>
                 )}
               </div>
-              {hasPhysical && (
+              {hasSecondaryPermanent && (
                 <p className="text-[11px] text-[#A1A1AA] mt-0.5 tabular-nums truncate">
-                  Físico {formatCurrency(physicalPrice, currency)}
+                  Perm. {formatCurrency(pricing.permanentPrice!, currency)}
                 </p>
               )}
             </div>

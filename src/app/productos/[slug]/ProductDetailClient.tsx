@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { products as staticProducts, type Product } from "@/lib/products";
+import { products as staticProducts, resolveProductPricing, type Product } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
@@ -15,13 +15,13 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
   const { products, loaded } = useMergedProducts(staticProducts);
   const currency = useCurrency();
   const [product, setProduct] = useState<Product | undefined>(undefined);
-  const [mode, setMode] = useState<ProductMode>("permanente");
+  const [mode, setMode] = useState<ProductMode>("fisico");
 
   useEffect(() => {
     if (!loaded) return;
     const found = products.find((p) => p.slug === slug);
     setProduct(found);
-    setMode("permanente");
+    setMode(found?.category.endsWith("Fruits") ? "fisico" : "permanente");
   }, [products, loaded, slug]);
 
   const hasPhysical = useMemo(() => {
@@ -72,16 +72,19 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
     );
   }
 
-  const isFruit = product.category.endsWith("Fruits");
-  const permanentPrice = product.prices[currency];
-  const physicalPrice = product.physicalPrices?.[currency];
-  const activeMode: ProductMode =
-    isFruit && hasPhysical && physicalPrice ? mode : "permanente";
+  const pricing = resolveProductPricing(product, currency);
+  const canTogglePermanent =
+    pricing.isFruit && pricing.hasPermanent && typeof pricing.permanentPrice === "number";
+  const activeMode: ProductMode = canTogglePermanent
+    ? mode
+    : pricing.defaultMode;
   const selectedPrice =
-    activeMode === "fisico" && physicalPrice ? physicalPrice : permanentPrice;
+    activeMode === "permanente" && typeof pricing.permanentPrice === "number"
+      ? pricing.permanentPrice
+      : pricing.defaultPrice;
 
   const originalPrice =
-    activeMode === "permanente" ? product.originalPrices?.[currency] : undefined;
+    activeMode === pricing.defaultMode ? product.originalPrices?.[currency] : undefined;
   const hasDiscount =
     typeof originalPrice === "number" && originalPrice > selectedPrice;
   const discount = hasDiscount
@@ -251,35 +254,12 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                 </div>
 
                 {/* Mode Selector for Fruits */}
-                {isFruit && hasPhysical && physicalPrice ? (
+                {canTogglePermanent ? (
                   <div className="mt-4 space-y-2.5">
                     <span className="block text-xs font-medium text-[#A1A1AA]">
                       Elige la modalidad de compra
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setMode("permanente")}
-                        aria-pressed={activeMode === "permanente"}
-                        className={`p-3 rounded-xl border text-left transition-all focus-ring ${
-                          activeMode === "permanente"
-                            ? "bg-accent/12 border-accent text-[#F5F5F5]"
-                            : "bg-[#0D0D0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold text-[#F5F5F5]">
-                            Permanente
-                          </span>
-                          <span className="text-xs font-semibold tabular-nums text-[#F5F5F5]">
-                            {formatCurrency(permanentPrice, currency)}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#A1A1AA] mt-1">
-                          Queda en tu cuenta para siempre
-                        </p>
-                      </button>
-
                       <button
                         type="button"
                         onClick={() => setMode("fisico")}
@@ -295,11 +275,34 @@ export default function ProductDetailClient({ slug }: { slug: string }) {
                             Físico
                           </span>
                           <span className="text-xs font-semibold tabular-nums text-[#F5F5F5]">
-                            {formatCurrency(physicalPrice, currency)}
+                            {formatCurrency(pricing.physicalPrice!, currency)}
                           </span>
                         </div>
                         <p className="text-[11px] text-[#A1A1AA] mt-1">
                           Entrega mediante trade en juego
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setMode("permanente")}
+                        aria-pressed={activeMode === "permanente"}
+                        className={`p-3 rounded-xl border text-left transition-all focus-ring ${
+                          activeMode === "permanente"
+                            ? "bg-accent/12 border-accent text-[#F5F5F5]"
+                            : "bg-[#0D0D0F] border-white/[0.08] text-[#A1A1AA] hover:border-white/[0.18]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-xs font-bold text-[#F5F5F5]">
+                            Permanente
+                          </span>
+                          <span className="text-xs font-semibold tabular-nums text-[#F5F5F5]">
+                            {formatCurrency(pricing.permanentPrice!, currency)}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[#A1A1AA] mt-1">
+                          Queda en tu cuenta para siempre
                         </p>
                       </button>
                     </div>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import type { Product } from "@/lib/products";
+import { resolveProductPricing, type Product } from "@/lib/products";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
 import { useCart, type ProductMode } from "@/lib/cart";
@@ -16,11 +16,13 @@ interface QuickViewModalProps {
 export default function QuickViewModal({ product, onClose }: QuickViewModalProps) {
   const currency = useCurrency();
   const { addItem } = useCart();
-  const [mode, setMode] = useState<ProductMode>("permanente");
+  const [mode, setMode] = useState<ProductMode>("fisico");
   const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
-    setMode("permanente");
+    if (product) {
+      setMode(product.category.endsWith("Fruits") ? "fisico" : "permanente");
+    }
     setQuantity(1);
   }, [product]);
 
@@ -35,16 +37,19 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
 
   if (!product) return null;
 
-  const isFruit = product.category.endsWith("Fruits");
-  const permanentPrice = product.prices[currency];
-  const physicalPrice = product.physicalPrices?.[currency];
-  const hasPhysical = isFruit && typeof physicalPrice === "number" && physicalPrice > 0;
-  const activeMode: ProductMode = hasPhysical ? mode : "permanente";
+  const pricing = resolveProductPricing(product, currency);
+  const canTogglePermanent =
+    pricing.isFruit && pricing.hasPermanent && typeof pricing.permanentPrice === "number";
+  const activeMode: ProductMode = canTogglePermanent
+    ? mode
+    : pricing.defaultMode;
   const unitPrice =
-    activeMode === "fisico" && physicalPrice ? physicalPrice : permanentPrice;
+    activeMode === "permanente" && typeof pricing.permanentPrice === "number"
+      ? pricing.permanentPrice
+      : pricing.defaultPrice;
 
   const originalPrice =
-    activeMode === "permanente" ? product.originalPrices?.[currency] : undefined;
+    activeMode === pricing.defaultMode ? product.originalPrices?.[currency] : undefined;
   const hasDiscount = typeof originalPrice === "number" && originalPrice > unitPrice;
   const rarityClass = `rarity-${product.rarity.toLowerCase()}`;
 
@@ -119,22 +124,8 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
               </p>
 
               {/* Mode Selector */}
-              {hasPhysical && (
+              {canTogglePermanent && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setMode("permanente")}
-                    className={`p-2.5 rounded-xl border text-left transition-all focus-ring ${
-                      activeMode === "permanente"
-                        ? "bg-accent/15 border-accent text-[#F5F5F5]"
-                        : "bg-black/30 border-white/[0.1] text-[#A1A1AA]"
-                    }`}
-                  >
-                    <span className="block text-xs font-bold">Permanente</span>
-                    <span className="text-[11px] tabular-nums">
-                      {formatCurrency(permanentPrice, currency)}
-                    </span>
-                  </button>
                   <button
                     type="button"
                     onClick={() => setMode("fisico")}
@@ -146,7 +137,21 @@ export default function QuickViewModal({ product, onClose }: QuickViewModalProps
                   >
                     <span className="block text-xs font-bold">Físico</span>
                     <span className="text-[11px] tabular-nums">
-                      {formatCurrency(physicalPrice!, currency)}
+                      {formatCurrency(pricing.physicalPrice!, currency)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode("permanente")}
+                    className={`p-2.5 rounded-xl border text-left transition-all focus-ring ${
+                      activeMode === "permanente"
+                        ? "bg-accent/15 border-accent text-[#F5F5F5]"
+                        : "bg-black/30 border-white/[0.1] text-[#A1A1AA]"
+                    }`}
+                  >
+                    <span className="block text-xs font-bold">Permanente</span>
+                    <span className="text-[11px] tabular-nums">
+                      {formatCurrency(pricing.permanentPrice!, currency)}
                     </span>
                   </button>
                 </div>

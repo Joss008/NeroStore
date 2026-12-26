@@ -289,25 +289,31 @@ export default function ProductosClient({
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Sole Main Catalog Showcase Stage */}
-        <section id="catalogo-grid" aria-label="Catálogo interactivo NeroStore">
-          {viewMode !== "tarjetas" && (loaded || filtered.length > 0) ? (
-            <ProductLineup
-              products={filtered}
-              viewMode={viewMode}
-              fullscreen
-              onResetFilters={hasActiveFilters ? handleResetFilters : undefined}
-            />
-          ) : (
+      {/* Full-Bleed Borderless Catalog Stage */}
+      <section
+        id="catalogo-grid"
+        aria-label="Catálogo interactivo NeroStore"
+        className="w-full flex-1 mt-2"
+      >
+        {viewMode !== "tarjetas" && (loaded || filtered.length > 0) ? (
+          <ProductLineup
+            products={filtered}
+            viewMode={viewMode}
+            fullscreen
+            onResetFilters={hasActiveFilters ? handleResetFilters : undefined}
+          />
+        ) : (
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4">
             <ProductsList
               products={filtered}
               loading={!loaded}
               onResetFilters={hasActiveFilters ? handleResetFilters : undefined}
             />
-          )}
-        </section>
-      </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

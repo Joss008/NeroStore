@@ -26,6 +26,7 @@ export interface Product {
   prices: ProductPrices;
   originalPrices?: Partial<ProductPrices>;
   physicalPrices?: Partial<ProductPrices>;
+  permanentPrices?: Partial<ProductPrices>;
   shortDescription: string;
   description: string;
   emoji: string;
@@ -35,6 +36,66 @@ export interface Product {
   features: string[];
   inStock: boolean;
   popular?: boolean;
+}
+
+export interface ResolvedProductPricing {
+  isFruit: boolean;
+  defaultMode: "fisico" | "permanente";
+  physicalPrice?: number;
+  permanentPrice?: number;
+  hasPhysical: boolean;
+  hasPermanent: boolean;
+  defaultPrice: number;
+}
+
+export function resolveProductPricing(
+  product: Product,
+  currency: Currency
+): ResolvedProductPricing {
+  const isFruit = product.category.endsWith("Fruits");
+  if (!isFruit) {
+    const p = product.prices[currency];
+    return {
+      isFruit: false,
+      defaultMode: "permanente",
+      permanentPrice: p,
+      hasPhysical: false,
+      hasPermanent: true,
+      defaultPrice: p,
+    };
+  }
+
+  const explicitPermanent = product.permanentPrices?.[currency];
+  const explicitPhysical = product.physicalPrices?.[currency];
+
+  if (
+    typeof explicitPhysical === "number" &&
+    explicitPhysical > 0 &&
+    !(typeof explicitPermanent === "number" && explicitPermanent > 0)
+  ) {
+    const perm = product.prices[currency];
+    return {
+      isFruit: true,
+      defaultMode: "fisico",
+      physicalPrice: explicitPhysical,
+      permanentPrice: typeof perm === "number" && perm > 0 ? perm : undefined,
+      hasPhysical: true,
+      hasPermanent: typeof perm === "number" && perm > 0,
+      defaultPrice: explicitPhysical,
+    };
+  }
+
+  const phys = product.prices[currency];
+  const hasPerm = typeof explicitPermanent === "number" && explicitPermanent > 0;
+  return {
+    isFruit: true,
+    defaultMode: "fisico",
+    physicalPrice: phys,
+    permanentPrice: hasPerm ? explicitPermanent : undefined,
+    hasPhysical: true,
+    hasPermanent: hasPerm,
+    defaultPrice: phys,
+  };
 }
 
 const gradients = {

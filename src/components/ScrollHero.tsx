@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { products as staticProducts, type Product } from "@/lib/products";
+import { products as staticProducts, resolveProductPricing, type Product } from "@/lib/products";
 import { useMergedProducts } from "@/lib/useProducts";
 import { useCurrency } from "@/lib/currency";
 import { formatCurrency } from "@/lib/format";
@@ -109,6 +109,7 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
           p.slug.toLowerCase() === item.id ||
           p.name.toLowerCase().includes(item.id)
       );
+      const pricing = match ? resolveProductPricing(match, currency) : undefined;
       return {
         ...item,
         image: match?.imageData || match?.imageUrl || item.image,
@@ -117,7 +118,7 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
         product: match,
         href: match ? `/productos/${match.slug}` : item.fallbackHref,
         tagline: match?.shortDescription || item.tagline,
-        price: match ? match.prices[currency] : undefined,
+        price: pricing?.defaultPrice,
         originalPrice: match?.originalPrices?.[currency],
       };
     });
@@ -151,7 +152,7 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
         fallbackHref: `/productos/${extraProduct.slug}`,
         product: extraProduct,
         href: `/productos/${extraProduct.slug}`,
-        price: extraProduct.prices[currency],
+        price: resolveProductPricing(extraProduct, currency).defaultPrice,
         originalPrice: extraProduct.originalPrices?.[currency],
       });
     }
@@ -210,14 +211,14 @@ export default function ScrollHero({ hasOffers = true }: { hasOffers?: boolean }
 
   function handleQuickAdd(fruit: (typeof items)[number]) {
     if (!fruit.product) return;
-    const price = fruit.product.prices[currency];
+    const pricing = resolveProductPricing(fruit.product, currency);
     addItem({
       productId: fruit.product.id,
       productName: fruit.product.name,
       slug: fruit.product.slug,
-      price,
+      price: pricing.defaultPrice,
       currency,
-      mode: "permanente",
+      mode: pricing.defaultMode,
       image: fruit.product.gradient,
       category: fruit.product.category,
       notes: "",
