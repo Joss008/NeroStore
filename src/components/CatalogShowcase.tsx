@@ -26,7 +26,7 @@ export default function CatalogShowcase() {
   const [sort, setSort] = useState<SortKey>("popular");
   const [onlyOffers, setOnlyOffers] = useState(false);
   const [onlyInStock, setOnlyInStock] = useState(false);
-  const [limit, setLimit] = useState(8);
+  const [limit, setLimit] = useState(12);
   const [viewMode, setViewMode] = useState<CatalogViewMode>("fila");
 
   const filtered = useMemo(() => {
@@ -88,12 +88,12 @@ export default function CatalogShowcase() {
     setSearch("");
     setOnlyOffers(false);
     setOnlyInStock(false);
-    setLimit(8);
+    setLimit(12);
   }
 
   return (
-    <section id="catalogo" className="py-14 sm:py-20 px-4 sm:px-6 scroll-mt-24">
-      <div className="max-w-6xl mx-auto">
+    <section id="catalogo" className="py-14 sm:py-20 px-4 sm:px-6 lg:px-10 scroll-mt-24">
+      <div className="max-w-[1440px] mx-auto">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>

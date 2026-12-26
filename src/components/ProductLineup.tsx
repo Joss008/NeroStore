@@ -143,17 +143,17 @@ function FloatingProductVisual({
 
   const dims =
     size === "center"
-      ? "w-44 h-44 sm:w-56 sm:h-56 lg:w-64 lg:h-64"
+      ? "w-52 h-52 sm:w-64 sm:h-64 lg:w-72 xl:w-80 lg:h-72 xl:h-80"
       : size === "grid"
-        ? "w-28 h-28 sm:w-32 sm:h-32"
-        : "w-32 h-32 sm:w-40 sm:h-40";
+        ? "w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40"
+        : "w-36 h-36 sm:w-44 sm:h-44 lg:w-52 lg:h-52";
 
   const orbDims =
     size === "center"
-      ? "w-36 h-36 sm:w-44 sm:h-44 lg:w-48 lg:h-48 text-6xl sm:text-7xl lg:text-8xl"
+      ? "w-40 h-40 sm:w-52 sm:h-52 lg:w-60 lg:h-60 text-6xl sm:text-7xl lg:text-8xl"
       : size === "grid"
-        ? "w-24 h-24 sm:w-28 sm:h-28 text-4xl sm:text-5xl"
-        : "w-28 h-28 sm:w-32 sm:h-32 text-5xl sm:text-6xl";
+        ? "w-28 h-28 sm:w-32 sm:h-32 text-4xl sm:text-5xl"
+        : "w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 text-5xl sm:text-6xl";
 
   return (
     <div className={`relative ${dims} flex items-center justify-center select-none`}>
@@ -325,7 +325,7 @@ export default function ProductLineup({
   const currency = useCurrency();
   const { addItem } = useCart();
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [virtualIndex, setVirtualIndex] = useState(0);
   const [purchaseMode, setPurchaseMode] = useState<"permanente" | "fisico">("permanente");
   const [packingId, setPackingId] = useState<string | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -337,12 +337,12 @@ export default function ProductLineup({
   const isDraggingRef = useRef(false);
   const [dragPx, setDragPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
-  const [stageWidth, setStageWidth] = useState(1024);
+  const [stageWidth, setStageWidth] = useState(1280);
 
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
-    setStageWidth(el.clientWidth || 1024);
+    setStageWidth(el.clientWidth || 1280);
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect?.width;
@@ -352,12 +352,10 @@ export default function ProductLineup({
     return () => ro.disconnect();
   }, [viewMode]);
 
-  // Keep activeIndex valid when filters change
+  // Reset virtualIndex when filtered product list length changes
   useEffect(() => {
-    if (activeIndex >= products.length) {
-      setActiveIndex(0);
-    }
-  }, [products.length, activeIndex]);
+    setVirtualIndex(0);
+  }, [products.length]);
 
   // Close spotlight if filtered out or Esc pressed
   useEffect(() => {
@@ -369,7 +367,8 @@ export default function ProductLineup({
     return () => window.removeEventListener("keydown", onKey);
   }, [spotlightProduct]);
 
-  const safeIndex = products.length > 0 ? Math.min(activeIndex, products.length - 1) : 0;
+  const count = products.length;
+  const safeIndex = count > 0 ? ((virtualIndex % count) + count) % count : 0;
   const activeProduct = products[safeIndex] ?? null;
 
   const activeAccent = useMemo(
@@ -377,14 +376,28 @@ export default function ProductLineup({
     [activeProduct]
   );
 
-  function goToIndex(nextIdx: number) {
-    if (products.length === 0) return;
-    const wrapped = ((nextIdx % products.length) + products.length) % products.length;
-    setActiveIndex(wrapped);
-    const nextProd = products[wrapped];
-    if (!nextProd?.physicalPrices?.[currency]) {
-      setPurchaseMode("permanente");
+  function stepBy(delta: number) {
+    if (count === 0 || delta === 0) return;
+    setVirtualIndex((prev) => {
+      const nextVirtual = prev + delta;
+      const wrapped = ((nextVirtual % count) + count) % count;
+      const nextProd = products[wrapped];
+      if (!nextProd?.physicalPrices?.[currency]) {
+        setPurchaseMode("permanente");
+      }
+      return nextVirtual;
+    });
+  }
+
+  function goToIndex(targetIdx: number) {
+    if (count === 0) return;
+    const wrappedTarget = ((targetIdx % count) + count) % count;
+    let delta = wrappedTarget - safeIndex;
+    if (count >= 3) {
+      if (delta > count / 2) delta -= count;
+      else if (delta < -count / 2) delta += count;
     }
+    stepBy(delta);
   }
 
   function triggerAddToCart(product: Product, chosenMode?: "permanente" | "fisico") {
@@ -432,10 +445,10 @@ export default function ProductLineup({
 
   function handlePointerEnd() {
     if (dragStartX.current === null) return;
-    const threshold = 55;
-    if (Math.abs(dragPx) >= threshold && products.length > 1) {
+    const threshold = 50;
+    if (Math.abs(dragPx) >= threshold && count > 1) {
       const steps = Math.round(-dragPx / 180) || (dragPx < 0 ? 1 : -1);
-      goToIndex(safeIndex + steps);
+      stepBy(steps);
     }
     dragStartX.current = null;
     setDragPx(0);
@@ -753,7 +766,7 @@ export default function ProductLineup({
   }
 
   /* ========================================================================
-     MODE 1: "FILA" — Frameless 3D Pedestal Stage with Left Description & Right Price
+     MODE 1: "FILA" — Full-Width Panoramic 3D Fruit Runway + Flanking Sides
      ======================================================================== */
   const physPrice = activeProduct.physicalPrices?.[currency];
   const hasPhysical = typeof physPrice === "number" && physPrice > 0;
@@ -773,9 +786,34 @@ export default function ProductLineup({
     : 0;
 
   const isLongTitle = activeProduct.name.length > 9;
-  const primarySlot = stageWidth < 460 ? 145 : stageWidth < 760 ? 190 : 230;
-  const secondarySlot = stageWidth < 460 ? 108 : stageWidth < 760 ? 145 : 175;
+  const primarySlot = stageWidth < 520 ? 164 : stageWidth < 960 ? 238 : 296;
+  const secondarySlot = stageWidth < 520 ? 126 : stageWidth < 960 ? 184 : 228;
   const dragShiftItems = -dragPx / primarySlot;
+
+  const extraDragSlot = isDragging && count >= 11 ? 1 : 0;
+  const leftSlots =
+    count >= 3
+      ? Math.min(4 + extraDragSlot, Math.floor((count - 1) / 2))
+      : safeIndex;
+  const rightSlots =
+    count >= 3
+      ? Math.min(4 + extraDragSlot, Math.ceil((count - 1) / 2))
+      : count - 1 - safeIndex;
+
+  const visibleSlots: {
+    key: string | number;
+    slotDelta: number;
+    item: Product;
+  }[] = [];
+  for (let s = -leftSlots; s <= rightSlots; s++) {
+    const vIdx = virtualIndex + s;
+    const itemIdx = ((vIdx % count) + count) % count;
+    visibleSlots.push({
+      key: count >= 3 ? vIdx : products[itemIdx].id,
+      slotDelta: s,
+      item: products[itemIdx],
+    });
+  }
 
   const descriptionText = getProductDescription(activeProduct);
   const topFeatures = (activeProduct.features || []).filter(Boolean).slice(0, 2);
@@ -783,12 +821,12 @@ export default function ProductLineup({
   return (
     <>
       <div className="relative">
-        {/* Subtle Ambient Spotlight (blends seamlessly with GhostFibers) */}
+        {/* Wide Ambient Spotlight (blends seamlessly with GhostFibers) */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-6 -inset-y-4 transition-all duration-700"
+          className="pointer-events-none absolute -inset-x-8 -inset-y-6 transition-all duration-700"
           style={{
-            background: `radial-gradient(ellipse 52% 50% at 50% 44%, ${activeAccent}22 0%, rgba(239, 68, 68, 0.04) 46%, transparent 72%)`,
+            background: `radial-gradient(ellipse 62% 52% at 50% 42%, ${activeAccent}24 0%, rgba(239, 68, 68, 0.04) 48%, transparent 74%)`,
           }}
         />
 
@@ -827,282 +865,277 @@ export default function ProductLineup({
             </span>
             <span className="font-mono font-bold text-white/90 tabular-nums px-3 py-1 rounded-full liquid-glass-chip">
               {String(safeIndex + 1).padStart(2, "0")} /{" "}
-              {String(products.length).padStart(2, "0")}
+              {String(count).padStart(2, "0")}
             </span>
           </div>
         </div>
 
-        {/* OPEN SHOWROOM GRID: Left Description | Center 3D Stage | Right Price (No Card) */}
-        <div className="relative z-20 grid grid-cols-2 lg:grid-cols-12 items-start lg:items-center gap-x-4 gap-y-3 sm:gap-x-6 lg:gap-x-6 pt-1 pb-3">
-          {/* CENTER 3D RUNWAY STAGE + SCRUBBER */}
+        {/* FULL-WIDTH PANORAMIC 3D FRUIT RUNWAY (Unclipped 100% Width, Edge-to-Edge on Mobile) */}
+        <div
+          ref={stageRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          className={`relative -mx-3 sm:mx-0 flex items-center justify-center overflow-hidden select-none ${
+            fullscreen
+              ? "h-[370px] sm:h-[460px] lg:h-[545px]"
+              : "h-[350px] sm:h-[435px] lg:h-[510px]"
+          } ${isDragging ? "cursor-grabbing" : "cursor-grab"}`}
+          style={{
+            touchAction: "pan-y",
+            maskImage:
+              "linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(to right, transparent 0%, black 3.5%, black 96.5%, transparent 100%)",
+          }}
+        >
+          {/* Subtle Perspective Runway Floor Horizon Line */}
           <div
-            ref={stageRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerEnd}
-            onPointerCancel={handlePointerEnd}
-            className={`col-span-2 lg:col-span-6 order-1 lg:order-2 select-none ${
-              isDragging ? "cursor-grabbing" : "cursor-grab"
-            }`}
-            style={{ touchAction: "pan-y" }}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-[64%] h-px bg-gradient-to-r from-transparent via-white/[0.13] to-transparent"
+          />
+
+          {/* GIANT BOLD BACKGROUND TYPOGRAPHY */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-2 top-[37%] -translate-y-1/2 flex items-center justify-center overflow-hidden"
           >
-            <div
-              className={`relative flex items-center justify-center overflow-hidden ${
-                fullscreen
-                  ? "h-[300px] sm:h-[390px] lg:h-[460px]"
-                  : "h-[285px] sm:h-[360px] lg:h-[420px]"
+            <span
+              key={`bg-word-${activeProduct.id}`}
+              className={`font-black uppercase tracking-[-0.055em] leading-[0.84] text-center whitespace-nowrap animate-fade-in transition-colors duration-500 ${
+                isLongTitle
+                  ? "text-[14vw] sm:text-[11vw] lg:text-[8vw]"
+                  : "text-[23vw] sm:text-[17vw] lg:text-[12.2vw]"
               }`}
               style={{
-                maskImage:
-                  "linear-gradient(to right, transparent 0%, black 9%, black 91%, transparent 100%)",
-                WebkitMaskImage:
-                  "linear-gradient(to right, transparent 0%, black 9%, black 91%, transparent 100%)",
+                backgroundImage: `linear-gradient(180deg, ${activeAccent}D9 0%, ${activeAccent}55 58%, transparent 100%)`,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                opacity: 0.72,
               }}
             >
-              {/* Subtle Perspective Runway Floor Horizon Line */}
+              {activeProduct.name}
+            </span>
+          </div>
+
+          {/* CENTER 3D CIRCULAR PEDESTAL PLATFORM */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-[67%] left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center z-10"
+          >
+            {/* Ambient Floor Glow */}
+            <div
+              className="absolute w-72 sm:w-96 lg:w-[440px] h-24 rounded-[100%] blur-2xl transition-colors duration-500"
+              style={{ backgroundColor: `${activeAccent}55` }}
+            />
+            {/* 3D Extruded Cylinder Disc */}
+            <div
+              className="relative w-56 sm:w-80 lg:w-96 h-13 sm:h-16 lg:h-[72px] rounded-[100%] transition-all duration-500 flex items-center justify-center"
+              style={{
+                background: `radial-gradient(ellipse at 50% 42%, #23232B 0%, #121217 65%, ${activeAccent}55 100%)`,
+                border: `2px solid ${activeAccent}`,
+                boxShadow: `0 10px 0 ${activeAccent}99, 0 12px 0 rgba(0,0,0,0.7), 0 26px 50px rgba(0,0,0,0.9), inset 0 2px 14px ${activeAccent}66`,
+              }}
+            >
+              {/* Inner Concentric Pedestal Ring */}
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-[64%] h-px bg-gradient-to-r from-transparent via-white/[0.12] to-transparent"
-              />
-
-              {/* GIANT BOLD BACKGROUND TYPOGRAPHY */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-2 top-[38%] -translate-y-1/2 flex items-center justify-center overflow-hidden"
-              >
-                <span
-                  key={`bg-word-${activeProduct.id}`}
-                  className={`font-black uppercase tracking-[-0.055em] leading-[0.84] text-center whitespace-nowrap animate-fade-in transition-colors duration-500 ${
-                    isLongTitle
-                      ? "text-[13vw] sm:text-[9.5vw] lg:text-[5.2vw]"
-                      : "text-[20vw] sm:text-[15vw] lg:text-[7.8vw]"
-                  }`}
-                  style={{
-                    backgroundImage: `linear-gradient(180deg, ${activeAccent}D9 0%, ${activeAccent}55 58%, transparent 100%)`,
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    opacity: 0.72,
-                  }}
-                >
-                  {activeProduct.name}
-                </span>
-              </div>
-
-              {/* CENTER 3D CIRCULAR PEDESTAL PLATFORM */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[66%] left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center z-10"
-              >
-                {/* Ambient Floor Glow */}
-                <div
-                  className="absolute w-60 sm:w-72 lg:w-80 h-20 rounded-[100%] blur-2xl transition-colors duration-500"
-                  style={{ backgroundColor: `${activeAccent}55` }}
-                />
-                {/* 3D Extruded Cylinder Disc */}
-                <div
-                  className="relative w-48 sm:w-64 lg:w-72 h-11 sm:h-14 lg:h-15 rounded-[100%] transition-all duration-500 flex items-center justify-center"
-                  style={{
-                    background: `radial-gradient(ellipse at 50% 42%, #23232B 0%, #121217 65%, ${activeAccent}55 100%)`,
-                    border: `2px solid ${activeAccent}`,
-                    boxShadow: `0 10px 0 ${activeAccent}99, 0 12px 0 rgba(0,0,0,0.7), 0 26px 50px rgba(0,0,0,0.9), inset 0 2px 14px ${activeAccent}66`,
-                  }}
-                >
-                  {/* Inner Concentric Pedestal Ring */}
-                  <div
-                    className="w-[78%] h-[68%] rounded-[100%] border transition-colors duration-500"
-                    style={{
-                      borderColor: `${activeAccent}66`,
-                      background:
-                        "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, transparent 75%)",
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* HORIZONTAL PRODUCT ROW ("LA FILA") */}
-              <div className="relative z-20 w-full h-full flex items-center justify-center">
-                {products.map((item, idx) => {
-                  const rawOffset = idx - safeIndex;
-                  const visualOffset = rawOffset - dragShiftItems;
-
-                  if (Math.abs(visualOffset) > 3.2) return null;
-
-                  const absOff = Math.abs(visualOffset);
-                  const isCenter = idx === safeIndex && Math.abs(dragShiftItems) < 0.45;
-                  const itemAccent = getProductAccent(item);
-
-                  const stepPercent =
-                    absOff <= 1
-                      ? visualOffset * primarySlot
-                      : Math.sign(visualOffset) *
-                        (primarySlot + (absOff - 1) * secondarySlot);
-
-                  const scale = Math.max(0.36, 1.12 - absOff * 0.34);
-                  const liftY = isCenter ? -30 : 12 + absOff * 5;
-                  const opacity = Math.max(0.16, 1 - absOff * 0.28);
-                  const zIndex = Math.round(40 - absOff * 10);
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (isDraggingRef.current) return;
-                        if (idx === safeIndex) {
-                          setQuickViewProduct(item);
-                        } else {
-                          goToIndex(idx);
-                        }
-                      }}
-                      aria-label={
-                        idx === safeIndex
-                          ? `Inspeccionar ${item.name}`
-                          : `Mover ${item.name} al pedestal central`
-                      }
-                      style={{
-                        transform: `translate3d(${stepPercent}px, ${liftY}px, 0) scale(${scale.toFixed(
-                          3
-                        )})`,
-                        opacity,
-                        zIndex,
-                      }}
-                      className={`absolute flex flex-col items-center justify-center focus-ring rounded-3xl ${
-                        isDragging
-                          ? "transition-none"
-                          : "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                      } ${!isCenter ? "hover:brightness-115" : ""}`}
-                    >
-                      <div className={isCenter && !isDragging ? "animate-hero-float" : ""}>
-                        <FloatingProductVisual
-                          product={item}
-                          accent={itemAccent}
-                          size={idx === safeIndex ? "center" : "neighbor"}
-                          packing={packingId === item.id}
-                        />
-                      </div>
-
-                      {!isCenter && (
-                        <div
-                          aria-hidden="true"
-                          className="w-20 h-3 mt-1 rounded-full bg-black/65 blur-sm"
-                        />
-                      )}
-
-                      {!isCenter && absOff <= 1.6 && (
-                        <span className="hidden sm:inline-block mt-1.5 px-2.5 py-0.5 rounded-full liquid-glass-chip text-[11px] font-bold text-white/85 whitespace-nowrap">
-                          {item.name}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Left / Right Row Navigation Arrows */}
-              {products.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => goToIndex(safeIndex - 1)}
-                    aria-label="Producto anterior en la fila"
-                    className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full liquid-glass-chip hover:bg-white/[0.18] text-white/90 hover:text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 focus-ring"
-                  >
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => goToIndex(safeIndex + 1)}
-                    aria-label="Siguiente producto en la fila"
-                    className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-30 w-9 h-9 sm:w-10 sm:h-10 rounded-full liquid-glass-chip hover:bg-white/[0.18] text-white/90 hover:text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 focus-ring"
-                  >
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* FRAMELESS STAGE SCRUBBER: Luminous Ticks Beneath Pedestal */}
-            <div className="relative z-20 -mt-2 sm:-mt-3 flex justify-center">
-              <div
-                role="slider"
-                aria-label="Posición en la fila del catálogo"
-                aria-valuemin={1}
-                aria-valuemax={products.length}
-                aria-valuenow={safeIndex + 1}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowRight") goToIndex(safeIndex + 1);
-                  if (e.key === "ArrowLeft") goToIndex(safeIndex - 1);
+                className="w-[78%] h-[68%] rounded-[100%] border transition-colors duration-500"
+                style={{
+                  borderColor: `${activeAccent}66`,
+                  background:
+                    "radial-gradient(ellipse at center, rgba(0,0,0,0.55) 0%, transparent 75%)",
                 }}
-                className="inline-flex items-end justify-center gap-1.5 sm:gap-2 h-6 px-3 overflow-x-auto max-w-full scrollbar-hide focus-ring rounded-full"
+              />
+            </div>
+          </div>
+
+          {/* PANORAMIC HORIZONTAL PRODUCT PARADE ("LA FILA") */}
+          <div className="relative z-20 w-full h-full flex items-center justify-center">
+            {visibleSlots.map(({ key, slotDelta, item }) => {
+              const visualOffset = slotDelta - dragShiftItems;
+              if (Math.abs(visualOffset) > 4.6) return null;
+
+              const absOff = Math.abs(visualOffset);
+              const isCenter = slotDelta === 0 && Math.abs(dragShiftItems) < 0.45;
+              const itemAccent = getProductAccent(item);
+
+              const stepPercent =
+                absOff <= 1
+                  ? visualOffset * primarySlot
+                  : Math.sign(visualOffset) *
+                    (primarySlot + (absOff - 1) * secondarySlot);
+
+              const scale = Math.max(0.46, 1.15 - absOff * 0.2);
+              const liftY = isCenter ? -34 : -8 - Math.min(absOff, 3) * 5;
+              const opacity = Math.max(0.24, 1 - absOff * 0.18);
+              const zIndex = Math.round(50 - absOff * 10);
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    if (isDraggingRef.current) return;
+                    if (slotDelta === 0) {
+                      setQuickViewProduct(item);
+                    } else {
+                      stepBy(slotDelta);
+                    }
+                  }}
+                  aria-label={
+                    slotDelta === 0
+                      ? `Inspeccionar ${item.name}`
+                      : `Mover ${item.name} al pedestal central`
+                  }
+                  style={{
+                    transform: `translate3d(${stepPercent}px, ${liftY}px, 0) scale(${scale.toFixed(
+                      3
+                    )})`,
+                    opacity,
+                    zIndex,
+                  }}
+                  className={`absolute flex flex-col items-center justify-center focus-ring rounded-3xl ${
+                    isDragging
+                      ? "transition-none"
+                      : "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  } ${!isCenter ? "hover:brightness-115" : ""}`}
+                >
+                  <div className={isCenter && !isDragging ? "animate-hero-float" : ""}>
+                    <FloatingProductVisual
+                      product={item}
+                      accent={itemAccent}
+                      size={slotDelta === 0 ? "center" : "neighbor"}
+                      packing={packingId === item.id}
+                    />
+                  </div>
+
+                  {!isCenter && (
+                    <div
+                      aria-hidden="true"
+                      className="w-24 h-3.5 mt-1 rounded-full bg-black/65 blur-sm"
+                    />
+                  )}
+
+                  {!isCenter && absOff <= 3.2 && (
+                    <span className="hidden sm:inline-block mt-1.5 px-2.5 py-0.5 rounded-full liquid-glass-chip text-[11px] font-bold text-white/85 whitespace-nowrap">
+                      {item.name}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Left / Right Row Navigation Arrows */}
+          {count > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => stepBy(-1)}
+                aria-label="Producto anterior en la fila"
+                className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full liquid-glass-chip hover:bg-white/[0.18] text-white/90 hover:text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 focus-ring"
               >
-                {products.map((item, idx) => {
-                  const dist = Math.abs(idx - safeIndex);
-                  const isCurrent = dist === 0;
-                  const tickHeight = isCurrent
-                    ? 20
-                    : dist === 1
-                      ? 13
-                      : dist === 2
-                        ? 9
-                        : 6;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => goToIndex(idx)}
-                      title={`${item.name} (${formatCurrency(item.prices[currency], currency)})`}
-                      aria-label={`Ir a ${item.name}`}
-                      className="group/tick px-[2px] h-full flex items-end focus:outline-none"
-                    >
-                      <span
-                        className="w-[2.5px] rounded-full transition-all duration-300 group-hover/tick:bg-white"
-                        style={{
-                          height: `${tickHeight}px`,
-                          backgroundColor: isCurrent
-                            ? activeAccent
-                            : dist <= 2
-                              ? "rgba(255, 255, 255, 0.5)"
-                              : "rgba(255, 255, 255, 0.22)",
-                          boxShadow: isCurrent ? `0 0 10px ${activeAccent}` : "none",
-                        }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => stepBy(1)}
+                aria-label="Siguiente producto en la fila"
+                className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-30 w-10 h-10 sm:w-11 sm:h-11 rounded-full liquid-glass-chip hover:bg-white/[0.18] text-white/90 hover:text-white flex items-center justify-center transition-all hover:scale-105 active:scale-95 focus-ring"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+            </>
+          )}
+        </div>
+
+        {/* FLANKING LOWER STAGE: Left Description | Center Scrubber | Right Price (Zero Card) */}
+        <div className="relative z-20 -mt-3 sm:-mt-6 lg:-mt-14 grid grid-cols-2 lg:grid-cols-12 items-start lg:items-end gap-x-4 gap-y-4 sm:gap-x-8 px-1 sm:px-3 pb-3 pointer-events-none">
+          {/* CENTER SCRUBBER: Wide Luminous Wave Ruler */}
+          <div className="col-span-2 lg:col-span-4 order-1 lg:order-2 flex justify-center lg:pb-2 pointer-events-auto">
+            <div
+              role="slider"
+              aria-label="Posición en la fila del catálogo"
+              aria-valuemin={1}
+              aria-valuemax={count}
+              aria-valuenow={safeIndex + 1}
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "ArrowRight") stepBy(1);
+                if (e.key === "ArrowLeft") stepBy(-1);
+              }}
+              className="inline-flex items-end justify-center gap-2 sm:gap-2.5 h-8 px-4 overflow-x-auto max-w-full scrollbar-hide focus-ring rounded-full"
+            >
+              {products.map((item, idx) => {
+                let dist = Math.abs(idx - safeIndex);
+                if (count >= 3 && dist > count / 2) {
+                  dist = count - dist;
+                }
+                const isCurrent = idx === safeIndex;
+                const tickHeight = isCurrent
+                  ? 24
+                  : dist === 1
+                    ? 16
+                    : dist === 2
+                      ? 11
+                      : 7;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => goToIndex(idx)}
+                    title={`${item.name} (${formatCurrency(item.prices[currency], currency)})`}
+                    aria-label={`Ir a ${item.name}`}
+                    className="group/tick px-[3px] h-full flex items-end focus:outline-none"
+                  >
+                    <span
+                      className="w-[3px] rounded-full transition-all duration-300 group-hover/tick:bg-white"
+                      style={{
+                        height: `${tickHeight}px`,
+                        backgroundColor: isCurrent
+                          ? activeAccent
+                          : dist <= 2
+                            ? "rgba(255, 255, 255, 0.55)"
+                            : "rgba(255, 255, 255, 0.24)",
+                        boxShadow: isCurrent ? `0 0 12px ${activeAccent}` : "none",
+                      }}
+                    />
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* LEFT SIDE: Product Name & Description (Frameless, zero card) */}
           <div
             key={`left-desc-${activeProduct.id}`}
-            className="col-span-1 lg:col-span-3 order-2 lg:order-1 flex flex-col items-start text-left space-y-2 sm:space-y-3 px-1 sm:px-2 animate-fade-in"
+            className="col-span-1 lg:col-span-4 order-2 lg:order-1 flex flex-col items-start text-left space-y-2 sm:space-y-2.5 animate-fade-in pointer-events-auto max-w-md"
           >
             <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">
               <span
@@ -1123,7 +1156,7 @@ export default function ProductLineup({
             </p>
 
             {topFeatures.length > 0 && (
-              <ul className="hidden sm:flex flex-col gap-1 pt-0.5">
+              <ul className="hidden sm:flex flex-wrap gap-x-4 gap-y-1 pt-0.5">
                 {topFeatures.map((feat) => (
                   <li
                     key={feat}
@@ -1157,7 +1190,7 @@ export default function ProductLineup({
           {/* RIGHT SIDE: Price, Modality & Add to Cart (Frameless, zero card) */}
           <div
             key={`right-price-${activeProduct.id}`}
-            className="col-span-1 lg:col-span-3 order-3 lg:order-3 flex flex-col items-end text-right space-y-2.5 sm:space-y-3.5 px-1 sm:px-2 animate-fade-in"
+            className="col-span-1 lg:col-span-4 order-3 lg:order-3 flex flex-col items-end text-right space-y-2.5 sm:space-y-3 ml-auto animate-fade-in pointer-events-auto"
           >
             <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">
               Precio · {currency}
@@ -1170,7 +1203,7 @@ export default function ProductLineup({
                     {formatCurrency(origPrice, currency)}
                   </span>
                 )}
-                <span className="text-2xl sm:text-4xl lg:text-[42px] font-black text-white tabular-nums tracking-tight leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
+                <span className="text-2xl sm:text-4xl lg:text-[44px] font-black text-white tabular-nums tracking-tight leading-none drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">
                   {formatCurrency(unitPrice, currency)}
                 </span>
               </div>

@@ -95,8 +95,8 @@ export default function ProductosClient({
   }
 
   return (
-    <div className="min-h-[calc(100svh-4.5rem)] flex flex-col justify-start py-5 sm:py-7 px-3 sm:px-6 lg:px-8">
-      <div className="w-full max-w-[1380px] mx-auto space-y-4 sm:space-y-5">
+    <div className="min-h-[calc(100svh-4.5rem)] flex flex-col justify-start py-5 sm:py-7 px-3 sm:px-6 lg:px-10">
+      <div className="w-full max-w-[1600px] mx-auto space-y-4 sm:space-y-5">
         {/* Compact Editorial Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-1">
           <div className="flex items-center gap-3">
